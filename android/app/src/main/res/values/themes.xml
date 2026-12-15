@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MiMesada" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#06222E</item>
+        <item name="colorAccent">#FF2E7E</item>
+        <item name="android:statusBarColor">#06222E</item>
+        <item name="android:navigationBarColor">#06222E</item>
+        <item name="android:windowBackground">@color/ink</item>
+    </style>
+    <color name="ink">#06222E</color>
+    <color name="ice">#DFF1F7</color>
+</resources>

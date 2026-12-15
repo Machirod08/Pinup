@@ -1,0 +1,47 @@
+PINUP - App para organizar la mesada universitaria
+==================================================
+
+Contenido del zip
+-----------------
+index.html   La aplicación completa (versión web). Ábrela con doble clic en
+             Chrome, Edge o Firefox. Funciona sin instalar nada. Los datos se
+             guardan en ese navegador.
+
+android/     Proyecto de la app nativa para Android. Usa la misma interfaz de
+             index.html y además se conecta a los SMS del celular: los cobros
+             del banco se guardan solos y las transferencias recibidas se
+             suman al dinero disponible. Instrucciones en android/LEEME.md.
+
+Qué hace la app
+---------------
+- Cuenta con usuario y contraseña, y un PIN de 4 números para entrar rápido.
+  Si olvidas el PIN, entras con la contraseña y eliges uno nuevo. Se bloquea
+  sola si sales de la app por más de un minuto.
+- 5 módulos: Estudios, Transporte, Comida, Fiesta y Personal. Cada uno tiene un
+  monto del mes; lo que no asignes queda como ahorro libre.
+- Cobros automáticos desde los SMS del banco (app Android). El módulo se elige
+  solo: Uber -> Transporte; Donovan, discotecas y bares de Bogotá -> Fiesta;
+  Apple -> Personal; Rappi -> Comida; papelerías y lo no reconocido -> Estudios.
+- Transferencias recibidas por SMS: se suman al dinero disponible del mes.
+- La mesada y los gastos en efectivo se ingresan a mano (botón Agregar).
+- Gastos fijos mensuales que apartan el dinero hasta que los marcas pagados.
+- Avisa antes de que un gasto pase el límite de su módulo.
+
+iPhone
+------
+Apple no deja que ninguna app lea los SMS. La alternativa es una automatización
+de Atajos que manda cada SMS del banco a Pinup; los pasos están en la app, en
+Mi mesada > Conexión con tu banco. Necesita Pinup publicado en una dirección web.
+
+Compilar la app Android (resumen)
+---------------------------------
+1. Instala Android Studio (https://developer.android.com/studio).
+2. File > Open y elige la carpeta "android".
+3. Build > Build APK(s). El archivo queda en
+   android/app/build/outputs/apk/debug/app-debug.apk
+4. Cópialo al celular, ábrelo y permite "instalar apps de origen desconocido".
+
+Nota: el proyecto Android aún no se ha compilado ni probado en un teléfono.
+
+Importante: para que la carpeta android compile, index.html debe quedar al
+lado de ella (como viene en este zip), porque la app copia esa página.
