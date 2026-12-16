@@ -26,7 +26,7 @@ Apple no deja leer SMS. Con la app publicada en Vercel, una automatización de A
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | WorkOS AuthKit (Staging) | `client_01M9X1CDBJC7QM1CMS8A07C8TJ` | Página de inicio de sesión con Google o correo y contraseña |
-| Supabase, proyecto `pinup` | tablas `profiles` y `user_docs` | Usuarios y sus datos (mesada, movimientos, fijos, PIN cifrado) |
+| Supabase, proyecto `pinup` | tablas `profiles`, `login_events` y `user_docs`; vista `usuarios_inscritos` | Usuarios inscritos, historial de inicios de sesión y sus datos (mesada, movimientos, fijos, PIN cifrado) |
 | Supabase Edge Function `pinup-api` | `supabase/functions/pinup-api` | Verifica el token de WorkOS y lee o escribe solo los datos de ese usuario |
 
 Las tablas tienen RLS activo y ningún permiso para el navegador: solo la función (con la llave de servicio) puede tocarlas. El inicio de sesión en la nube funciona en `https://pinup-three.vercel.app` y en `http://localhost:5178`; en cualquier otra dirección Pinup usa la cuenta local de antes.

@@ -30,7 +30,7 @@ function cors(req: Request) {
 const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
-async function userFrom(req: Request): Promise<{ sub: string; client: string } | null> {
+async function userFrom(req: Request): Promise<{ sub: string; client: string; sid: string | null } | null> {
   const tok = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!tok) return null;
   for (const c of CLIENTS) {
@@ -38,10 +38,22 @@ async function userFrom(req: Request): Promise<{ sub: string; client: string } |
       const { payload } = await jwtVerify(tok, JWKS[c], {
         issuer: [`https://api.workos.com/user_management/${c}`, "https://api.workos.com"],
       });
-      if (typeof payload.sub === "string" && payload.sub.startsWith("user_")) return { sub: payload.sub, client: c };
+      if (typeof payload.sub === "string" && payload.sub.startsWith("user_")) return { sub: payload.sub, client: c, sid: typeof payload.sid === "string" ? payload.sid : null };
     } catch (_) { /* probar el siguiente cliente */ }
   }
   return null;
+}
+
+// Guarda un inicio de sesión por cada sesión de WorkOS (no por cada recarga de la página).
+async function logLogin(uid: string, sid: string | null, method: string | null, device: string | null) {
+  if (sid) {
+    const { data } = await db.from("login_events").select("id").eq("session_id", sid).limit(1);
+    if (data && data.length) return;
+  }
+  const { error } = await db.from("login_events").insert({ user_id: uid, session_id: sid, auth_method: method, device });
+  if (error) return;
+  const { data: p } = await db.from("profiles").select("login_count").eq("user_id", uid).single();
+  await db.from("profiles").update({ login_count: (p?.login_count ?? 0) + 1 }).eq("user_id", uid);
 }
 
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
@@ -63,10 +75,13 @@ Deno.serve(async (req) => {
       email: str(p.email, 320),
       first_name: str(p.firstName, 100),
       last_name: str(p.lastName, 100),
-      auth_method: str(p.method, 40),
+      email_verified: typeof p.emailVerified === "boolean" ? p.emailVerified : null,
+      avatar_url: str(p.avatar, 500),
       last_login_at: new Date().toISOString(),
+      ...(p.method ? { auth_method: str(p.method, 40) } : {}),
     }, { onConflict: "user_id" });
     if (pe) return json(req, { error: pe.message }, 500);
+    await logLogin(uid, u.sid, str(p.method, 40), str(req.headers.get("user-agent"), 300));
     const { data, error } = await db.from("user_docs").select("id,kind,data").eq("user_id", uid).limit(10000);
     if (error) return json(req, { error: error.message }, 500);
     return json(req, { user: uid, docs: (data ?? []).map((r) => ({ ...r.data, id: r.id, k: r.kind })) });
@@ -84,6 +99,9 @@ Deno.serve(async (req) => {
     if (rows.length) {
       const { error } = await db.from("user_docs").upsert(rows, { onConflict: "user_id,id" });
       if (error) return json(req, { error: error.message }, 500);
+      if (rows.some((r) => r.kind === "acct" && (r.data as any)?.pp)) {
+        await db.from("profiles").update({ pin_created_at: new Date().toISOString() }).eq("user_id", uid);
+      }
     }
     return json(req, { ok: rows.length });
   }

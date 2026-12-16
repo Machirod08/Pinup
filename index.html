@@ -915,7 +915,7 @@ async function cloudInit(){
   if(!u){cloudMsg('');return}
   cloud={ak:akc,user:u};
   let r;
-  try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method}})}
+  try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method,emailVerified:u.emailVerified,avatar:u.profilePictureUrl}})}
   catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Revisa tu internet y recarga la página.');return}
   LK='pinup-u-'+u.id;
   const n=blank();
