@@ -10,6 +10,23 @@ const CLIENTS = [
 ];
 const ORIGINS = ["https://pinup-three.vercel.app", "http://localhost:5178"];
 const KINDS = new Set(["cfg", "map", "acct", "g", "i", "f"]);
+const UNIS = new Set(["andes", "javeriana", "sabana", "rosario", "bosque", "externado"]);
+const PLACE_COLS = "id,category,kind,name,cuisine,brand,lat,lon,address,opening_hours,fee,price_ref,price_note,discount,discount_days,loyalty,stamps_needed,reward";
+const DAY = 24 * 3600 * 1000;
+
+// PIN de la tienda: PBKDF2-SHA256 (100.000 iteraciones), igual al que se usó para crearlo.
+async function pinHash(pin: string, saltHex: string) {
+  const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function same(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
 const JWKS = Object.fromEntries(
   CLIENTS.map((c) => [c, createRemoteJWKSet(new URL(`https://api.workos.com/sso/jwks/${c}`))]),
 );
@@ -84,7 +101,8 @@ Deno.serve(async (req) => {
     await logLogin(uid, u.sid, str(p.method, 40), str(req.headers.get("user-agent"), 300));
     const { data, error } = await db.from("user_docs").select("id,kind,data").eq("user_id", uid).limit(10000);
     if (error) return json(req, { error: error.message }, 500);
-    return json(req, { user: uid, docs: (data ?? []).map((r) => ({ ...r.data, id: r.id, k: r.kind })) });
+    const { data: pr } = await db.from("profiles").select("university").eq("user_id", uid).single();
+    return json(req, { user: uid, university: pr?.university ?? null, docs: (data ?? []).map((r) => ({ ...r.data, id: r.id, k: r.kind })) });
   }
 
   if (body.action === "put") {
@@ -113,6 +131,98 @@ Deno.serve(async (req) => {
       if (error) return json(req, { error: error.message }, 500);
     }
     return json(req, { ok: ids.length });
+  }
+
+  if (body.action === "uni") {
+    if (!UNIS.has(body.university)) return json(req, { error: "uni" }, 400);
+    const { error } = await db.from("profiles").update({ university: body.university }).eq("user_id", uid);
+    if (error) return json(req, { error: error.message }, 500);
+    return json(req, { ok: true });
+  }
+
+  if (body.action === "places") {
+    const zone = UNIS.has(body.zone) ? body.zone : null;
+    if (!zone) return json(req, { error: "zone" }, 400);
+    const { data: places, error } = await db.from("places").select(PLACE_COLS).contains("zones", [zone]);
+    if (error) return json(req, { error: error.message }, 500);
+    const ids = (places ?? []).map((p) => p.id);
+    const [{ data: stats }, { data: mine }] = await Promise.all([
+      db.from("place_stats").select("*").in("place_id", ids),
+      db.from("place_reviews").select("place_id,stars,price").eq("user_id", uid).in("place_id", ids),
+    ]);
+    const S = new Map((stats ?? []).map((s) => [s.place_id, s]));
+    const M = new Map((mine ?? []).map((s) => [s.place_id, s]));
+    return json(req, {
+      places: (places ?? []).map((p) => {
+        const s: any = S.get(p.id) ?? {};
+        const m: any = M.get(p.id) ?? {};
+        return { ...p, stars: s.stars ? +s.stars : null, n_stars: s.n_stars ?? 0, price: p.price_ref ?? (s.price ? Math.round(s.price) : null),
+          n_prices: s.n_prices ?? 0, my_stars: m.stars ?? null, my_price: m.price ?? null };
+      }),
+    });
+  }
+
+  if (body.action === "review") {
+    const pid = str(body.place_id, 40);
+    const stars = Number.isInteger(body.stars) && body.stars >= 1 && body.stars <= 5 ? body.stars : null;
+    const price = Number.isInteger(body.price) && body.price > 0 && body.price <= 1000000 ? body.price : null;
+    if (!pid || (stars === null && price === null)) return json(req, { error: "review" }, 400);
+    const row: any = { user_id: uid, place_id: pid, updated_at: new Date().toISOString() };
+    if (stars !== null) row.stars = stars;
+    if (price !== null) row.price = price;
+    const { error } = await db.from("place_reviews").upsert(row, { onConflict: "user_id,place_id" });
+    if (error) return json(req, { error: error.message }, 500);
+    return json(req, { ok: true });
+  }
+
+  if (body.action === "cards") {
+    const zone = UNIS.has(body.zone) ? body.zone : null;
+    const [{ data: mine }, { data: stores }] = await Promise.all([
+      db.from("loyalty_cards").select("place_id,stamps,redeemed,updated_at").eq("user_id", uid),
+      zone ? db.from("places").select(PLACE_COLS).eq("loyalty", true).contains("zones", [zone]) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const C = new Map((mine ?? []).map((c) => [c.place_id, c]));
+    const extra = [...C.keys()].filter((id) => !(stores ?? []).some((s: any) => s.id === id));
+    let more: any[] = [];
+    if (extra.length) more = (await db.from("places").select(PLACE_COLS).in("id", extra)).data ?? [];
+    return json(req, {
+      cards: [...(stores ?? []), ...more].map((p: any) => ({ ...p, stamps: C.get(p.id)?.stamps ?? 0, redeemed: C.get(p.id)?.redeemed ?? 0, last: C.get(p.id)?.updated_at ?? null })),
+    });
+  }
+
+  // Sello o premio: solo con el PIN de la tienda, que escribe el vendedor.
+  if (body.action === "stamp") {
+    const pid = str(body.place_id, 40), pin = str(body.pin, 12) ?? "";
+    const redeem = body.redeem === true;
+    if (!pid || !/^\d{4,8}$/.test(pin)) return json(req, { error: "pin" }, 400);
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count: fails } = await db.from("loyalty_events").select("id", { count: "exact", head: true })
+      .eq("user_id", uid).eq("place_id", pid).eq("kind", "fail").gte("created_at", since);
+    if ((fails ?? 0) >= 5) return json(req, { error: "locked", msg: "Demasiados intentos. Espera 15 minutos." }, 429);
+    const { data: p } = await db.from("places").select("loyalty,stamps_needed,store_pin_salt,store_pin_hash").eq("id", pid).single();
+    if (!p?.loyalty || !p.store_pin_hash || !p.store_pin_salt) return json(req, { error: "store" }, 404);
+    if (!same(await pinHash(pin, p.store_pin_salt), p.store_pin_hash)) {
+      await db.from("loyalty_events").insert({ user_id: uid, place_id: pid, kind: "fail" });
+      return json(req, { error: "wrong", left: Math.max(0, 4 - (fails ?? 0)) }, 403);
+    }
+    const { data: c } = await db.from("loyalty_cards").select("stamps,redeemed").eq("user_id", uid).eq("place_id", pid).maybeSingle();
+    let stamps = c?.stamps ?? 0, redeemed = c?.redeemed ?? 0;
+    if (redeem) {
+      if (stamps < p.stamps_needed) return json(req, { error: "notyet", msg: "Todavía no completas la tarjeta." }, 409);
+      stamps -= p.stamps_needed; redeemed += 1;
+    } else {
+      if (stamps >= p.stamps_needed) return json(req, { error: "full", msg: "La tarjeta está llena: primero reclama el pedido gratis." }, 409);
+      const { data: last } = await db.from("loyalty_events").select("created_at").eq("user_id", uid).eq("place_id", pid)
+        .eq("kind", "stamp").gte("created_at", new Date(Date.now() - DAY).toISOString()).order("created_at", { ascending: false }).limit(1);
+      const today = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10); // día en Bogotá (UTC-5)
+      if (last?.some((e) => new Date(new Date(e.created_at).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10) === today))
+        return json(req, { error: "today", msg: "Ya tienes el sello de hoy en esta tienda. Vuelve mañana." }, 409);
+      stamps += 1;
+    }
+    const { error } = await db.from("loyalty_cards").upsert({ user_id: uid, place_id: pid, stamps, redeemed, updated_at: new Date().toISOString() }, { onConflict: "user_id,place_id" });
+    if (error) return json(req, { error: error.message }, 500);
+    await db.from("loyalty_events").insert({ user_id: uid, place_id: pid, kind: redeem ? "redeem" : "stamp" });
+    return json(req, { ok: true, stamps, redeemed, needed: p.stamps_needed });
   }
 
   if (body.action === "wipe") {

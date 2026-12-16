@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3344);
 --soft:light-dark(#c9e6f0,#0f3d50);--mut:light-dark(#3d5f6c,#9cc3d1);--line:light-dark(#b7d9e5,#1b5168);
---acc:#ff2e7e;--deep:#06222e;--ice:#dff1f7;--save:light-dark(#06222e,#2a6f86);--bad:light-dark(#d1142b,#ff6b7d);--warn:light-dark(#a15c00,#ffc061);--ok:light-dark(#0a7a55,#5fe0b0);--in:#0a9a6a}
+--acc:#ff2e7e;--tang:#ff6a1a;--sun:#ffb400;--sky:#1e90ff;--grape:#8b3dff;--lime:#13b866;--deep:#06222e;--ice:#dff1f7;--save:light-dark(#06222e,#2a6f86);--bad:light-dark(#d1142b,#ff6b7d);--warn:light-dark(#a15c00,#ffc061);--ok:light-dark(#0a7a55,#5fe0b0);--in:#0a9a6a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -40,17 +40,18 @@ section{display:none;padding-block:22px}
 section.on{display:block}
 .sec{font-size:clamp(22px,3.4vw,28px);margin:30px 0 14px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:stretch}
-.bag{background:var(--acc);color:#fff;border-radius:24px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;justify-content:center;gap:8px}
+.bag{background:linear-gradient(135deg,#ff2e7e 0%,#ff5a3c 60%,#ff8a00 100%);box-shadow:0 14px 30px -14px rgba(255,46,126,.7);color:#fff;border-radius:24px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;justify-content:center;gap:8px}
 .bag.neg{background:#c40f28}
 .bag .lbl2{font-weight:600;opacity:.92}
 .big{font-size:clamp(44px,8.5vw,72px);letter-spacing:-.02em}
 .bag #freeNote{opacity:.95;font-size:15px}
 .lbl{color:var(--mut);font-size:14px;font-weight:500}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.figs div{background:var(--card);border-radius:16px;padding:14px}
+.figs div{background:color-mix(in srgb,var(--fc,var(--sky)) 13%,var(--card));border-radius:16px;padding:14px;border-top:5px solid var(--fc,var(--sky))}
+.figs div:nth-child(1){--fc:var(--sky)}.figs div:nth-child(3){--fc:var(--tang)}.figs div:nth-child(4){--fc:var(--grape)}.figs div:nth-child(5){--fc:var(--sun)}
 .figs b{display:block;font:700 clamp(17px,2.4vw,23px)/1.1 "Space Grotesk",sans-serif;margin-top:4px}
-.figs .inc{background:color-mix(in srgb,var(--in) 16%,var(--card))}.figs .inc b{color:var(--ok)}
-.figs .sv{background:var(--save);color:#fff}.figs .sv .lbl{color:inherit;opacity:.85}
+.figs .inc{--fc:var(--in);background:color-mix(in srgb,var(--in) 16%,var(--card))}.figs .inc b{color:var(--ok)}
+.figs .sv{--fc:var(--lime);background:linear-gradient(135deg,#0a7a55,#13b866);color:#fff}.figs .sv .lbl{color:inherit;opacity:.85}
 .split{grid-column:1/-1}
 .bar{display:flex;height:48px;border-radius:14px;overflow:hidden;background:var(--card)}
 .bar i{display:block;height:100%}
@@ -137,9 +138,61 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
 .toast.on{display:flex}
 .toast button{background:var(--acc);color:#fff;min-height:36px;padding:6px 12px}
 .status{font-size:13px;color:var(--mut)}
+nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* saludo y accesos rápidos */
+.hello{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hello h2{font-size:clamp(26px,5vw,36px);margin:0}
+.unib{background:var(--uc,var(--sky));color:#fff;border-radius:99px;padding:8px 16px;min-height:40px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.quick button{background:var(--c);color:#fff;border-radius:20px;min-height:86px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px;text-align:start;font-size:15px;line-height:1.2;box-shadow:0 10px 22px -14px var(--c)}
+.quick svg{width:26px;height:26px}
+/* mapa */
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.cats button{background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--ink);border:2px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px}
+.cats button svg{color:var(--c)}
+.cats button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.cats button[aria-pressed=true] svg{color:#fff}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:14px;padding:4px;gap:4px;flex:1 1 320px}
+.seg3 button{background:transparent;color:var(--ink);padding:8px 6px;font-size:14.5px;min-height:40px}
+.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:99px;min-height:40px;padding:6px 14px;font-size:14.5px}
+.tog[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#map{height:min(46vh,380px);border-radius:20px;overflow:hidden;margin:6px 0 10px;background:var(--soft);z-index:0}
+.plist{display:grid;gap:10px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--card);color:var(--ink);border-radius:18px;padding:12px 14px;border-left:6px solid var(--c);font-weight:400}
+.pl .pm{display:grid;gap:3px}.pl b{font-weight:700;font-size:16px}
+.pl small{color:var(--mut);font-size:13px}
+.pl .pp{font:700 17px "Space Grotesk",sans-serif;text-align:end;white-space:nowrap}
+.pl .pp small{display:block;font:500 11.5px Inter,sans-serif;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.tag.d{background:var(--acc);color:#fff}.tag.s{background:color-mix(in srgb,var(--sun) 30%,var(--card))}.tag.l{background:var(--grape);color:#fff}.tag.o{background:color-mix(in srgb,var(--in) 22%,var(--card))}
+.stars{display:flex;gap:6px}
+.stars button{width:46px;height:46px;padding:0;font-size:26px;background:var(--soft);color:var(--mut);border-radius:12px}
+.stars button[aria-pressed=true]{background:var(--sun);color:#06222e}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+/* bolsillo */
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.lc{border-radius:24px;padding:18px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#06222e));display:grid;gap:12px;box-shadow:0 16px 30px -18px var(--c)}
+.lc .lt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.lc h3{font-size:21px}.lc small{opacity:.9;font-size:13px}
+.lc .cnt{font:700 26px "Space Grotesk",sans-serif;white-space:nowrap}
+.stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stamps i{aspect-ratio:1;border-radius:50%;border:2.5px dashed rgba(255,255,255,.6);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px}
+.stamps i.on{background:#fff;color:var(--c);border:0}
+.stamps i.gift{border-style:solid;background:rgba(255,255,255,.18)}
+.lc button{background:#fff;color:#06222e}.lc button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.lc .win{background:#06222e;color:#fff}
+.seller{background:#06222e;color:var(--ice);color-scheme:dark}
+.seller .sbadge{display:inline-block;background:var(--sun);color:#06222e;font-weight:800;border-radius:99px;padding:3px 12px;font-size:13px;justify-self:start}
 /* pantalla de entrada */
-.gate{position:fixed;inset:0;z-index:50;background:var(--deep);color:var(--ice);display:grid;place-items:center;padding:24px 16px;overflow:auto;color-scheme:dark}
-.gbox{width:min(380px,100%);display:grid;gap:18px}
+.gate{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 12% 8%,#ffb400 0,transparent 38%),radial-gradient(circle at 92% 18%,#8b3dff 0,transparent 42%),radial-gradient(circle at 20% 92%,#1e90ff 0,transparent 40%),radial-gradient(circle at 85% 95%,#ff2e7e 0,transparent 45%),var(--deep);color:var(--ice);display:grid;place-items:center;padding:24px 16px;overflow:auto;color-scheme:dark}
+.gbox{width:min(420px,100%);display:grid;gap:18px;background:rgba(6,34,46,.82);border:1px solid rgba(223,241,247,.14);border-radius:28px;padding:26px 22px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);backdrop-filter:blur(14px)}
+.gate button.acc{font-size:17px;min-height:54px;border-radius:16px;background:linear-gradient(135deg,#ff2e7e,#ff6a1a)}
+.unis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.uni{display:grid;gap:2px;text-align:start;background:color-mix(in srgb,var(--c) 22%,#0c3344);color:#fff;border:2px solid var(--c);border-radius:18px;padding:12px 14px;min-height:76px}
+.uni b{font:700 18px "Space Grotesk",sans-serif}.uni small{font-size:12.5px;opacity:.85;font-weight:500}
+.uni:hover,.uni:focus-visible{background:var(--c)}
 .gate .brand{justify-content:center;font-size:40px}
 .gate h2{font-size:28px;text-align:center}
 .gsub{text-align:center;opacity:.85;margin-top:-8px}
@@ -149,7 +202,7 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
 .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ice)}
 .dots i.on{background:var(--acc);border-color:var(--acc)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.pad button{height:64px;font:700 26px "Space Grotesk",sans-serif;background:#0c3344;color:var(--ice);border-radius:18px}
+.pad button{height:62px;font:700 26px "Space Grotesk",sans-serif;background:#0c3344;color:var(--ice);border-radius:18px}
 .pad button:active{background:var(--acc)}
 .link{background:none;color:#ffd1e3;text-decoration:underline;font-weight:500;justify-self:center}
 #gPin{display:grid;gap:18px}
@@ -157,10 +210,12 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
 @keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 @media(max-width:760px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:9;border-top:0;padding-bottom:env(safe-area-inset-bottom)}
-  nav .wrap{padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-  nav a{flex-direction:column;gap:2px;padding:9px 2px 8px;font-size:12px;border-bottom:0;border-top:3px solid transparent;text-align:center}
+  nav .wrap{padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  nav a{flex-direction:column;gap:2px;padding:9px 1px 8px;font-size:11.5px;border-bottom:0;border-top:3px solid transparent;text-align:center}
   nav a[aria-current]{border-color:var(--acc);color:#fff}
   .fab{bottom:84px;padding:13px 20px}
+  .cats button{flex-direction:column;gap:2px;font-size:13.5px;padding:8px 4px}
+  .seg3 button{font-size:13.5px}
   .toast{bottom:150px}
   .hero,.grid2{grid-template-columns:minmax(0,1fr)}
   .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -187,6 +242,13 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
         <button class="link" type="button" id="cUp">¿No tienes cuenta? Créala aquí</button>
       </div>
       <p class="gerr" id="cErr" role="alert"></p>
+    </div>
+
+    <div id="gUni" class="f" hidden>
+      <h2>¿En qué universidad estudias?</h2>
+      <p class="gsub">Así te mostramos los restaurantes, gasolineras y parqueaderos de tu zona, con precios y descuentos.</p>
+      <div class="unis" id="uniList"></div>
+      <button class="link" type="button" id="uniCancel" hidden>Cancelar</button>
     </div>
 
     <form id="gSign" class="f" hidden>
@@ -233,13 +295,21 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
 </div></header>
 <nav id="tabs"><div class="wrap">
   <a href="#resumen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></a>
-  <a href="#movimientos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Movimientos</span></a>
+  <a href="#movimientos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Historial</span></a>
   <a href="#fijos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Fijos</span></a>
+  <a href="#mapa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Mapa</span></a>
+  <a href="#bolsillo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><path d="M9 13l2 2 4-4"/></svg><span>Bolsillo</span></a>
   <a href="#ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg><span>Mi mesada</span></a>
 </div></nav>
 
 <main class="wrap">
 <section id="resumen">
+  <div class="hello"><div><p class="lbl" id="hDate"></p><h2 id="hName">¡Hola!</h2></div><button class="unib" id="hUni" type="button"></button></div>
+  <div class="quick" id="quick">
+    <button type="button" data-q="add" style="--c:#ff2e7e"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anotar un gasto</button>
+    <button type="button" data-q="mapa" style="--c:#1e90ff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Dónde comer y parquear</button>
+    <button type="button" data-q="bolsillo" style="--c:#8b3dff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><path d="M9 13l2 2 4-4"/></svg>Mis tarjetas de sellos</button>
+  </div>
   <div id="steps"></div>
   <button class="pill" id="bankPill" type="button"><span class="led"></span><span id="bankTxt"></span><b id="bankGo"></b></button>
   <div class="hero">
@@ -293,6 +363,29 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
   </div>
 </section>
 
+<section id="mapa">
+  <div class="mhead"><div><h2>Tu zona: <span id="zName"></span></h2><p class="note" id="zSub"></p></div><button class="ghost" type="button" id="zChange">Cambiar universidad</button></div>
+  <div id="mOff" class="empty" hidden></div>
+  <div id="mOn">
+    <div class="cats" id="mCat"></div>
+    <div class="filters">
+      <div class="seg3" id="mSort"><button type="button" data-s="near" aria-pressed="true">Más cerca</button><button type="button" data-s="price" aria-pressed="false">Mejor precio</button><button type="button" data-s="best" aria-pressed="false">Mejor calidad</button></div>
+      <button class="tog" type="button" id="mDisc" aria-pressed="false">Con descuento</button>
+      <button class="tog" type="button" id="mLoy" aria-pressed="false">Tarjeta de sellos</button>
+      <button class="tog" type="button" id="mGeo" aria-pressed="false">Desde donde estoy</button>
+    </div>
+    <div id="map" role="region" aria-label="Mapa de la zona"></div>
+    <p class="note" id="mCount" style="margin-bottom:8px"></p>
+    <div id="mList" class="plist"></div>
+    <p class="note" style="margin-top:14px">Lugares: © colaboradores de OpenStreetMap. Precios y calificaciones: lo que reportan los estudiantes en Pinup. Toca un lugar para calificarlo o decir cuánto pagaste.</p>
+  </div>
+</section>
+
+<section id="bolsillo">
+  <div class="mhead"><div><h2>Tu bolsillo</h2><p class="note" style="max-width:62ch">Tarjetas de sellos de las tiendas de tu zona. Cada compra suma un sello (uno por día en cada tienda) y con 10 sellos tu siguiente pedido es gratis. Solo el vendedor puede sellar: le pasas el celular y él escribe el PIN de su tienda.</p></div></div>
+  <div id="wList"></div>
+</section>
+
 <section id="ajustes">
   <div class="grid2">
     <div class="card f">
@@ -330,6 +423,7 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
       <div class="card f">
         <h3>Tu cuenta</h3>
         <p>Usuario: <b id="uName"></b></p>
+        <p>Universidad: <b id="uUni"></b> <button class="ghost" type="button" id="uChange" style="min-height:36px;padding:4px 12px;margin-left:6px">Cambiar</button></p>
         <div class="btns"><button class="ghost" id="chPin">Cambiar PIN</button><button class="ghost" id="lockNow">Bloquear ahora</button><button class="ghost" id="logout" hidden>Cerrar sesión</button></div>
         <p class="note">Pinup se bloquea solo cuando sales de la app por más de un minuto.</p>
       </div>
@@ -366,6 +460,27 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
   <div class="sheet">
     <div class="alert"><h2 id="askT">Ojo con el límite</h2><p id="askP" style="margin-top:8px"></p></div>
     <div class="btns"><button class="acc" id="askYes">Registrar igual</button><button class="ghost" id="askNo">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="ov" id="plOv" role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div class="sheet" id="plBody"></div>
+</div>
+
+<div class="ov" id="stOv" role="dialog" aria-modal="true" aria-labelledby="stT">
+  <div class="sheet seller">
+    <span class="sbadge">Solo para el vendedor</span>
+    <h2 id="stT">Sellar compra</h2>
+    <p id="stP"></p>
+    <div class="dots" id="stDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="gerr" id="stE" role="alert"></p>
+    <div class="pad" id="stPad">
+      <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+      <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+      <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+      <span></span><button type="button" data-d="0">0</button><button type="button" data-d="del" aria-label="Borrar">⌫</button>
+    </div>
+    <button class="link" type="button" id="stCancel">Cancelar</button>
   </div>
 </div>
 
@@ -436,7 +551,7 @@ let cloud=null,akc=null,qT=null;const Q={put:new Map(),del:new Set()};
 async function api(body){
   const t=await cloud.ak.getAccessToken();
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
-  if(!r.ok)throw new Error('api '+r.status);return r.json()}
+  if(!r.ok){const e=new Error('api '+r.status);e.status=r.status;try{e.body=await r.json()}catch(_){}throw e}return r.json()}
 function cq(ms){clearTimeout(qT);qT=setTimeout(flushQ,ms||400)}
 async function flushQ(){
   if(!cloud||!(Q.put.size||Q.del.size))return;
@@ -630,6 +745,7 @@ function renderCfg(){
   if(document.activeElement!==$('#mes'))$('#mes').value=S.cfg?c.mesada.toLocaleString('es-CO'):'';
   if(!$('#pcts').children.length)$('#pcts').innerHTML=M.map(m=>`<div class="pctrow" style="--c:${m.c}"><span class="ic sm">${svg(m.id)}</span><label class="nm" for="n_${m.id}">${m.n}<small>${m.t}</small></label><input id="n_${m.id}" inputmode="numeric" placeholder="0"><span class="note" id="s_${m.id}"></span></div>`).join('');
   for(const m of M)if(document.activeElement!==$('#n_'+m.id))$('#n_'+m.id).value=S.cfg?(c.amt[m.id]||0).toLocaleString('es-CO'):'';
+  renderUni();
   $('#uName').textContent=cloud?cloudName()+(cloud.user.email?' · '+cloud.user.email:''):S.acct?S.acct.user:'';
   sumUpd();
 }
@@ -807,7 +923,7 @@ async function hsh(txt,sl){
 }
 let pinMode='unlock',pinBuf='',pinFirst='',busy=false,pendSign=null,changing=false,fails=+ls.get(FK,0)||0,hiddenAt=0;
 const userKey=u=>norm(u).trim();
-function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
+function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gUni','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
 function dots(){$('#dots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
 function showPin(mode,err){
   pinMode=mode;pinBuf='';dots();
@@ -821,10 +937,12 @@ function start(){
   changing=false;pendSign=null;
   if(CLOUD){
     if(!cloud){view('gCloud');return}
+    if(!UNI){uniView(start);return}
     if(!S.acct||!S.acct.pp||ls.get(RK,false)){ls.set(RK,false);fails=0;ls.set(FK,0);showPin('new1');return}
     if(fails>=5){reauth();return}
     showPin('unlock');return}
   if(!S.acct){view('gSign');$('#sErr').textContent='';setTimeout(()=>$('#sUser').focus(),30);return}
+  if(!UNI){uniView(start);return}
   if(fails>=5){loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.');return}
   showPin('unlock');
 }
@@ -833,6 +951,7 @@ function unlock(){
   locked=false;changing=false;$('#gate').hidden=true;document.body.classList.remove('locked');
   if(location.hash!=='#resumen')location.hash='resumen';
   route();render();flushPend();natSync();
+  if(location.hash==='#mapa')renderMap();if(location.hash==='#bolsillo')renderWallet();
 }
 function closeGate(){changing=false;$('#gate').hidden=true;document.body.classList.remove('locked')}
 function lock(){if(!S.acct)return;locked=true;closeAdd();showPin('unlock')}
@@ -874,7 +993,7 @@ $('#gSign').onsubmit=e=>{e.preventDefault();
   if(!/^[A-Za-z0-9._\-ñÑ]{3,24}$/.test(u)){$('#sErr').textContent='El usuario debe tener de 3 a 24 letras o números, sin espacios.';return}
   if(p.length<6){$('#sErr').textContent='La contraseña necesita al menos 6 caracteres.';return}
   if(p!==p2v){$('#sErr').textContent='Las contraseñas no coinciden.';return}
-  pendSign={user:u,pass:p};showPin('new1')};
+  pendSign={user:u,pass:p};if(UNI)showPin('new1');else uniView(()=>showPin('new1'))};
 $('#gLogin').onsubmit=async e=>{e.preventDefault();
   const a=S.acct;if(!a){start();return}
   const ok=userKey($('#lUser').value)===userKey(a.user)&&await hsh($('#lPass').value,a.ps)===a.ph;
@@ -884,19 +1003,199 @@ $('#lockB').onclick=lock;$('#lockNow').onclick=lock;
 $('#chPin').onclick=()=>{changing=true;showPin('cur')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(!locked&&hiddenAt&&Date.now()-hiddenAt>60000)lock()});
 document.addEventListener('keydown',e=>{
+  if($('#stOv').classList.contains('on')){if(/^\d$/.test(e.key))stKey(e.key);else if(e.key==='Backspace')stKey('del');else if(e.key==='Escape')stClose();return}
   if(!$('#gate').hidden&&!$('#gPin').hidden){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del');else if(e.key==='Escape'&&changing)closeGate();return}
-  if(e.key==='Escape'){if($('#askOv').classList.contains('on'))askDone(false);else closeAdd()}});
+  if(e.key==='Escape'){if($('#askOv').classList.contains('on'))askDone(false);else if($('#plOv').classList.contains('on'))$('#plOv').classList.remove('on');else closeAdd()}});
 
 /* ---------- nav ---------- */
 $('#mPrev').onclick=()=>{const d=new Date(mk+'-15T12:00');d.setMonth(d.getMonth()-1);mk=d.getFullYear()+'-'+p2(d.getMonth()+1);render()};
 $('#mNext').onclick=()=>{const d=new Date(mk+'-15T12:00');d.setMonth(d.getMonth()+1);mk=d.getFullYear()+'-'+p2(d.getMonth()+1);render()};
-const VIEWS=['resumen','movimientos','fijos','ajustes'];
+const VIEWS=['resumen','movimientos','fijos','mapa','bolsillo','ajustes'];
 function route(){fromUrl();
   const h=location.hash.slice(1),v=VIEWS.includes(h)?h:h==='sms'?'ajustes':'resumen';
   for(const id of VIEWS)$('#'+id).classList.toggle('on',id===v);
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
-  $('#fab').hidden=v==='ajustes'}
+  $('#fab').hidden=v==='ajustes'||v==='mapa'||v==='bolsillo';
+  if(!locked){if(v==='mapa')renderMap();if(v==='bolsillo')renderWallet()}}
 addEventListener('hashchange',route);
+/* ---------- universidad, mapa de la zona y bolsillo ---------- */
+const UK='pinup-uni';
+const UNIS={
+  andes:{n:'Los Andes',f:'Universidad de los Andes',z:'Las Aguas · La Candelaria',c:'#e8a400',ll:[4.60120,-74.06451]},
+  javeriana:{n:'Javeriana',f:'Pontificia Universidad Javeriana',z:'Chapinero · Calle 40',c:'#1e6bff',ll:[4.62861,-74.06372]},
+  sabana:{n:'La Sabana',f:'Universidad de La Sabana',z:'Puente del Común · Chía',c:'#13a85a',ll:[4.86041,-74.03254]},
+  rosario:{n:'El Rosario',f:'Universidad del Rosario',z:'Centro · La Candelaria',c:'#d62839',ll:[4.60001,-74.07345]},
+  bosque:{n:'El Bosque',f:'Universidad El Bosque',z:'Usaquén · Calle 131',c:'#0aa39a',ll:[4.71083,-74.03135]},
+  externado:{n:'Externado',f:'Universidad Externado de Colombia',z:'Las Aguas · La Candelaria',c:'#8b3dff',ll:[4.59599,-74.06766]}};
+let UNI=CLOUD?null:ls.get(UK,null);if(UNI&&!UNIS[UNI])UNI=null;
+function uniView(next,cancel){
+  view('gUni');$('#uniCancel').hidden=!cancel;$('#uniCancel').onclick=cancel||null;
+  $('#uniList').innerHTML=Object.entries(UNIS).map(([k,u])=>`<button type="button" class="uni" style="--c:${u.c}" data-u="${k}" aria-pressed="${k===UNI}"><b>${u.n}</b><small>${u.z}</small></button>`).join('');
+  $('#uniList').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;setUni(b.dataset.u);next()}}
+function setUni(k){if(!UNIS[k])return;UNI=k;ls.set(UK,k);PL=null;PLz=null;WL=null;if(cloud)api({action:'uni',university:k}).catch(()=>{});renderUni()}
+function changeUni(){if(locked)return;uniView(()=>{closeGate();renderUni();route();toast('Listo: ahora ves la zona de '+UNIS[UNI].n)},closeGate)}
+$('#zChange').onclick=changeUni;$('#uChange').onclick=changeUni;$('#hUni').onclick=()=>{location.hash='mapa'};
+function renderUni(){
+  const u=UNIS[UNI];
+  const nm=cloud?cloudName():S.acct?S.acct.user:'';
+  $('#hName').textContent='¡Hola'+(nm?', '+nm:'')+'!';
+  $('#hDate').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  $('#hUni').hidden=!u;if(u){$('#hUni').textContent='📍 '+u.n;$('#hUni').style.setProperty('--uc',u.c)}
+  $('#uUni').textContent=u?u.f:'Sin elegir';
+  $('#zName').textContent=u?u.n:'';$('#zSub').textContent=u?u.z+' · cerca de la '+u.f:'';
+}
+$('#quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;if(b.dataset.q==='add')openAdd();else location.hash=b.dataset.q};
+
+const CAT={comida:{n:'Comida',c:'#ff6a1a',u:'almuerzo',ic:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v6M7 7h4M17 3c-2 2-2 6 0 8v10"/>'},
+  gasolina:{n:'Gasolina',c:'#1e90ff',u:'galón',ic:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h5"/>'},
+  parqueadero:{n:'Parqueaderos',c:'#8b3dff',u:'hora',ic:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>'}};
+const csv=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${CAT[k].ic}</svg>`;
+const KIND={restaurant:'Restaurante',fast_food:'Comida rápida',cafe:'Café',fuel:'Estación de servicio',parking:'Parqueadero'};
+const CUI={pizza:'Pizza',burger:'Hamburguesas',mexican:'Mexicana',coffee_shop:'Café',regional:'Colombiana',chicken:'Pollo',sandwich:'Sándwiches',italian:'Italiana',japanese:'Japonesa',sushi:'Sushi',vegetarian:'Vegetariana',vegan:'Vegana',ice_cream:'Helados',bakery:'Panadería',coffee:'Café',arab:'Árabe',chinese:'China',peruvian:'Peruana',american:'Americana',colombian:'Colombiana',juice:'Jugos',crepe:'Crepes',hot_dog:'Perros calientes',kebab:'Kebab',asian:'Asiática',seafood:'Mariscos',steak_house:'Carnes',international:'Internacional',breakfast:'Desayunos',dessert:'Postres',donut:'Donas',salad:'Ensaladas',thai:'Tailandesa',korean:'Coreana',indian:'India'};
+const cuis=c=>c?c.split(';').map(x=>CUI[x.trim()]||x.trim().replace(/_/g,' ')).slice(0,2).join(', '):'';
+const DAYS={Mo:'Lun',Tu:'Mar',We:'Mié',Th:'Jue',Fr:'Vie',Sa:'Sáb',Su:'Dom',PH:'festivos'};
+const hours=h=>h?h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g,m=>DAYS[m]).replace(/-(?=[A-ZÁ-Ú][a-zé])/g,' a ').replace(/\boff\b/g,'cerrado').replace(/24\/7/,'Todos los días, 24 horas').replace(/;\s*/g,' · ').replace(/,/g,', '):'';
+function far(a,b){const R=6371000,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.round(Math.hypot(x,y)*R)}
+const dtxt=m=>m<1000?m+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+const walk=m=>m<=2500?Math.max(1,Math.round(m/80))+' min a pie':Math.round(m/400)+' min en carro';
+let PL=null,PLz=null,mCat='comida',mSort='near',mDisc=false,mLoy=false,ORG=null,LMAP=null,LLAY=null,leafP=null,mapBusy=false;
+const LF='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+function leaflet(){
+  if(window.L)return Promise.resolve();if(leafP)return leafP;
+  leafP=new Promise((res,rej)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href=LF+'leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.append(l);
+    const sc=document.createElement('script');sc.src=LF+'leaflet.js';sc.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';sc.crossOrigin='';sc.onload=res;sc.onerror=()=>{leafP=null;rej(new Error('leaflet'))};document.head.append(sc)});
+  return leafP}
+$('#mCat').innerHTML=Object.entries(CAT).map(([k,c])=>`<button type="button" style="--c:${c.c}" data-c="${k}" aria-pressed="${k===mCat}">${csv(k)}${c.n}</button>`).join('');
+$('#mCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;mCat=b.dataset.c;$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
+$('#mSort').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;mSort=b.dataset.s;$('#mSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
+$('#mDisc').onclick=()=>{mDisc=!mDisc;$('#mDisc').setAttribute('aria-pressed',mDisc);drawMap()};
+$('#mLoy').onclick=()=>{mLoy=!mLoy;$('#mLoy').setAttribute('aria-pressed',mLoy);drawMap()};
+$('#mGeo').onclick=()=>{
+  if(ORG){ORG=null;$('#mGeo').setAttribute('aria-pressed',false);drawMap();return}
+  if(!navigator.geolocation){toast('Tu navegador no comparte la ubicación');return}
+  $('#mGeo').textContent='Buscando…';
+  navigator.geolocation.getCurrentPosition(p=>{ORG=[p.coords.latitude,p.coords.longitude];$('#mGeo').textContent='Desde donde estoy';$('#mGeo').setAttribute('aria-pressed',true);drawMap()},
+    ()=>{$('#mGeo').textContent='Desde donde estoy';toast('No se pudo usar tu ubicación. Medimos desde la universidad.')},{enableHighAccuracy:true,timeout:10000})};
+function offMap(msg){$('#mOn').hidden=true;$('#mOff').hidden=false;$('#mOff').innerHTML=msg}
+async function renderMap(){
+  renderUni();
+  if(!cloud){offMap('El mapa de tu zona funciona en <b>pinup-three.vercel.app</b> con tu cuenta de Google o correo.');return}
+  if(!UNI){offMap('Elige tu universidad para ver tu zona. <br><br><button class="acc" type="button" onclick="document.getElementById(\'zChange\').click()">Elegir universidad</button>');return}
+  $('#mOff').hidden=true;$('#mOn').hidden=false;
+  if(!PL||PLz!==UNI){
+    if(mapBusy)return;mapBusy=true;$('#mCount').textContent='Cargando los lugares de tu zona…';
+    try{const r=await api({action:'places',zone:UNI});PL=r.places;PLz=UNI}
+    catch(e){$('#mCount').textContent='No se pudieron cargar los lugares. Revisa tu internet.';return}
+    finally{mapBusy=false}}
+  drawMap();
+}
+function shown(){
+  const o=ORG||UNIS[UNI].ll;
+  let L=PL.filter(p=>p.category===mCat&&(!mDisc||p.discount)&&(!mLoy||p.loyalty)).map(p=>({...p,d:far(o,[p.lat,p.lon])}));
+  if(mSort==='near')L.sort((a,b)=>a.d-b.d);
+  else if(mSort==='price')L.sort((a,b)=>(a.price==null)-(b.price==null)||(a.price||0)-(b.price||0)||a.d-b.d);
+  else L.sort((a,b)=>(a.stars==null)-(b.stars==null)||(b.stars||0)-(a.stars||0)||(b.n_stars||0)-(a.n_stars||0)||a.d-b.d);
+  return L}
+function plRow(p){
+  const c=CAT[p.category];
+  const tags=[p.stars?`<span class="tag s">★ ${String(p.stars).replace('.',',')} (${p.n_stars})</span>`:'',
+    p.discount?`<span class="tag d">${esc(p.discount)}${p.discount_days?' · '+esc(p.discount_days):''}</span>`:'',
+    p.loyalty?'<span class="tag l">Tarjeta de sellos</span>':'',p.opening_hours?`<span class="tag o">${esc(hours(p.opening_hours))}</span>`:''].join('');
+  const sub=[p.category==='comida'?(cuis(p.cuisine)||KIND[p.kind]):(p.brand&&p.brand!==p.name?p.brand:KIND[p.kind]),dtxt(p.d)+' · '+walk(p.d)].filter(Boolean).join(' · ');
+  return `<button type="button" class="pl" data-p="${esc(p.id)}" style="--c:${c.c}"><span class="ic sm" style="--c:${c.c}">${csv(p.category)}</span><span class="pm"><b>${esc(p.name)}</b><small>${esc(sub)}</small>${tags?'<span class="tags">'+tags+'</span>':''}</span><span class="pp">${p.price?fmt(p.price):'—'}<small>${p.price?c.u:'sin precio'}</small></span></button>`}
+async function drawMap(){
+  if(!PL||!UNI)return;
+  const L=shown(),c=CAT[mCat];
+  $('#mCount').textContent=L.length?`${L.length} ${c.n.toLowerCase()==='comida'?'lugares para comer':c.n.toLowerCase()} ${ORG?'cerca de ti':'cerca de la '+UNIS[UNI].f}${mSort==='price'?' · los que no tienen precio van al final':mSort==='best'?' · los que no tienen calificación van al final':''}`:'';
+  $('#mList').innerHTML=L.length?L.map(plRow).join(''):`<div class="empty">${mDisc?'Todavía no hay lugares con descuento registrado en esta categoría.':mLoy?'Todavía no hay tiendas con tarjeta de sellos en esta categoría.':'No encontramos lugares en esta categoría.'}</div>`;
+  try{await leaflet()}catch(e){$('#map').innerHTML='<div class="empty">No se pudo cargar el mapa. La lista de abajo sigue funcionando.</div>';return}
+  const u=UNIS[UNI];
+  if(!LMAP){LMAP=window.L.map('map',{scrollWheelZoom:false});window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LMAP);LLAY=window.L.layerGroup().addTo(LMAP)}
+  LLAY.clearLayers();
+  const pts=[u.ll];
+  window.L.circleMarker(u.ll,{radius:11,color:'#fff',weight:3,fillColor:u.c,fillOpacity:1}).bindTooltip(u.n).addTo(LLAY);
+  if(ORG){window.L.circleMarker(ORG,{radius:8,color:'#fff',weight:3,fillColor:'#06222e',fillOpacity:1}).bindTooltip('Tú').addTo(LLAY);pts.push(ORG)}
+  for(const p of L.slice(0,40)){
+    window.L.circleMarker([p.lat,p.lon],{radius:p.loyalty||p.discount?9:7,color:'#fff',weight:2,fillColor:p.discount?'#ff2e7e':p.loyalty?'#8b3dff':c.c,fillOpacity:.95})
+      .bindTooltip(p.name).on('click',()=>openPlace(p.id)).addTo(LLAY);pts.push([p.lat,p.lon])}
+  setTimeout(()=>{LMAP.invalidateSize();LMAP.fitBounds(pts.slice(0,mSort==='near'?16:41),{padding:[24,24],maxZoom:17})},30);
+}
+$('#mList').onclick=e=>{const b=e.target.closest('[data-p]');if(b)openPlace(b.dataset.p)};
+let plCur=null,plStars=0;
+function openPlace(id){
+  const p=(PL||[]).find(x=>x.id===id);if(!p)return;plCur=p;plStars=p.my_stars||0;
+  const c=CAT[p.category],o=ORG||UNIS[UNI].ll,d=far(o,[p.lat,p.lon]);
+  const price=p.price_ref?`${fmt(p.price_ref)} por ${c.u} (precio de referencia${p.price_note?' · '+esc(p.price_note):''})`:p.price?`${fmt(p.price)} por ${c.u} · según ${p.n_prices} ${p.n_prices===1?'estudiante':'estudiantes'}`:'Nadie ha reportado el precio todavía. ¡Sé el primero!';
+  $('#plBody').innerHTML=`<div class="lt" style="display:flex;gap:12px;align-items:center"><span class="ic" style="--c:${c.c}">${csv(p.category)}</span><div><h2 id="plT" style="margin:0">${esc(p.name)}</h2><p class="note">${esc([p.category==='comida'?(cuis(p.cuisine)||KIND[p.kind]):(p.brand&&p.brand!==p.name?p.brand:KIND[p.kind]),dtxt(d)+' · '+walk(d)].filter(Boolean).join(' · '))}</p></div></div>
+    <dl class="kv"><dt>Precio</dt><dd>${price}</dd>
+    <dt>Calidad</dt><dd>${p.stars?'★ '+String(p.stars).replace('.',',')+' de 5 · '+p.n_stars+' '+(p.n_stars===1?'calificación':'calificaciones'):'Sin calificaciones todavía'}</dd>
+    ${p.discount?`<dt>Descuento</dt><dd style="color:var(--acc)">${esc(p.discount)}${p.discount_days?' · '+esc(p.discount_days):''}</dd>`:''}
+    ${p.opening_hours?`<dt>Horario</dt><dd>${esc(hours(p.opening_hours))}</dd>`:''}
+    ${p.address?`<dt>Dirección</dt><dd>${esc(p.address)}</dd>`:''}
+    ${p.loyalty?`<dt>Tarjeta</dt><dd>Sí: ${p.stamps_needed} sellos = ${esc(p.reward||'un pedido gratis')}</dd>`:''}</dl>
+    <div><label>¿Qué tal te pareció?</label><div class="stars" id="plStars">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} de 5" aria-pressed="${n<=plStars}">★</button>`).join('')}</div></div>
+    <div><label for="plPrice">¿Cuánto pagaste por ${c.u==='almuerzo'?'tu almuerzo o pedido':'un '+c.u}?</label><input id="plPrice" inputmode="numeric" placeholder="${c.u==='almuerzo'?'18.000':c.u==='galón'?'16.500':'6.000'}" value="${p.my_price?Number(p.my_price).toLocaleString('es-CO'):''}"></div>
+    <div class="btns"><button class="acc" type="button" id="plSave">Guardar mi opinión</button><a class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Cómo llegar</a>${p.loyalty?'<button class="ghost" type="button" id="plCard">Ver mi tarjeta</button>':''}<button class="ghost" type="button" id="plClose">Cerrar</button></div>`;
+  $('#plOv').classList.add('on');
+  $('#plStars').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;plStars=+b.dataset.n;$('#plStars').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n<=plStars))};
+  $('#plClose').onclick=()=>$('#plOv').classList.remove('on');
+  if($('#plCard'))$('#plCard').onclick=()=>{$('#plOv').classList.remove('on');location.hash='bolsillo'};
+  $('#plSave').onclick=async()=>{
+    const pr=parseMoney($('#plPrice').value);
+    if(!plStars&&!pr){toast('Elige estrellas o escribe un precio');return}
+    try{await api({action:'review',place_id:p.id,stars:plStars||undefined,price:pr||undefined});
+      $('#plOv').classList.remove('on');PL=null;await renderMap();toast('¡Gracias! Tu opinión ayuda a otros estudiantes')}
+    catch(e){toast('No se pudo guardar. Revisa tu internet.')}};
+}
+$('#plOv').onclick=e=>{if(e.target.id==='plOv')$('#plOv').classList.remove('on')};
+
+/* bolsillo: tarjetas de sellos */
+let WL=null;const WCOL=['#ff2e7e','#1e6bff','#ff6a1a','#8b3dff','#13a85a','#d62839','#0aa39a','#e8a400'];
+async function renderWallet(){
+  renderUni();
+  const el=$('#wList');
+  if(!cloud){el.innerHTML='<div class="empty">Tus tarjetas de sellos funcionan en <b>pinup-three.vercel.app</b> con tu cuenta de Google o correo.</div>';return}
+  if(!UNI){el.innerHTML='<div class="empty">Elige tu universidad para ver las tiendas de tu zona.</div>';return}
+  if(!WL){el.innerHTML='<div class="empty">Cargando tus tarjetas…</div>';
+    try{WL=(await api({action:'cards',zone:UNI})).cards}catch(e){el.innerHTML='<div class="empty">No se pudieron cargar tus tarjetas. Revisa tu internet.</div>';return}}
+  if(!WL.length){el.innerHTML='<div class="empty">Todavía no hay tiendas con tarjeta de sellos en tu zona. ¡Pronto llegarán!</div>';return}
+  const L=[...WL].sort((a,b)=>b.stamps-a.stamps||a.name.localeCompare(b.name));
+  el.innerHTML='<div class="wl">'+L.map((p,i)=>{
+    const n=p.stamps_needed||10,k=Math.min(p.stamps,n),full=k>=n;
+    return `<article class="lc" style="--c:${WCOL[i%WCOL.length]}"><div class="lt"><div><h3>${esc(p.name)}</h3><small>${esc(cuis(p.cuisine)||KIND[p.kind]||'')}${p.redeemed?' · has ganado '+p.redeemed+' '+(p.redeemed===1?'pedido gratis':'pedidos gratis'):''}</small></div><span class="cnt">${k}/${n}</span></div>
+      <div class="stamps" role="img" aria-label="${k} de ${n} sellos">${Array.from({length:n},(_,j)=>j<k?'<i class="on">✓</i>':j===n-1?'<i class="gift">🎁</i>':'<i></i>').join('')}</div>
+      <p style="font-weight:600">${full?'¡Completaste la tarjeta! Pide tu pedido gratis y pásale el celular al vendedor.':'Te '+(n-k===1?'falta 1 sello':'faltan '+(n-k)+' sellos')+' para '+esc((p.reward||'un pedido gratis').toLowerCase())+'.'}</p>
+      <div class="btns">${full?`<button type="button" class="win" data-rd="${esc(p.id)}">Reclamar pedido gratis</button>`:`<button type="button" data-st="${esc(p.id)}">Sellar compra</button>`}<button type="button" class="ghost" data-pm="${esc(p.id)}">Ver en el mapa</button></div></article>`}).join('')+'</div>';
+}
+$('#wList').onclick=e=>{
+  const st=e.target.closest('[data-st]'),rd=e.target.closest('[data-rd]'),pm=e.target.closest('[data-pm]');
+  if(st)seller(st.dataset.st,false);else if(rd)seller(rd.dataset.rd,true);
+  else if(pm){const p=WL.find(x=>x.id===pm.dataset.pm);mCat=p?p.category:'comida';$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===mCat));location.hash='mapa';setTimeout(()=>openPlace(pm.dataset.pm),400)}};
+let stCur=null,stBuf='',stBusy=false;
+function stDots(){$('#stDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<stBuf.length))}
+function seller(id,redeem){
+  const p=WL.find(x=>x.id===id);if(!p)return;stCur={p,redeem};stBuf='';stDots();
+  $('#stT').textContent=redeem?'Entregar pedido gratis':'Sellar compra';
+  $('#stP').textContent=(redeem?'Vendedor: escribe el PIN de ':'Vendedor: escribe el PIN de ')+p.name+(redeem?' para entregar el pedido gratis. La tarjeta vuelve a empezar.':' para agregar el sello de esta compra.');
+  $('#stE').textContent='';$('#stOv').classList.add('on')}
+function stClose(){$('#stOv').classList.remove('on');stCur=null;stBuf=''}
+$('#stCancel').onclick=stClose;
+async function stKey(d){
+  if(stBusy||!stCur)return;
+  if(d==='del'){stBuf=stBuf.slice(0,-1);stDots();return}
+  if(stBuf.length>=6)return;stBuf+=d;stDots();if(stBuf.length<6)return;
+  stBusy=true;const {p,redeem}=stCur;
+  try{const r=await api({action:'stamp',place_id:p.id,pin:stBuf,redeem});
+    stClose();WL=null;await renderWallet();
+    toast(redeem?'¡Pedido gratis entregado! La tarjeta empieza de nuevo.':r.stamps>=r.needed?'¡Tarjeta completa! Ya puedes pedir tu pedido gratis.':`¡Sello agregado! Llevas ${r.stamps} de ${r.needed}.`)}
+  catch(e){const b=e.body||{};stBuf='';stDots();
+    const m=b.error==='wrong'?(b.left?`PIN incorrecto. Quedan ${b.left} ${b.left===1?'intento':'intentos'}.`:'PIN incorrecto. Espera 15 minutos para volver a intentar.'):b.msg||'No se pudo sellar. Revisa tu internet.';
+    $('#stE').textContent=m;const q=$('#stDots');q.classList.remove('shake');void q.offsetWidth;q.classList.add('shake');
+    if(['today','full','notyet','locked'].includes(b.error)){WL=null;renderWallet()}}
+  finally{stBusy=false}}
+$('#stPad').onclick=e=>{const b=e.target.closest('[data-d]');if(b)stKey(b.dataset.d)};
+
 /* ---------- cuentas en la nube (WorkOS + Supabase) ---------- */
 const cloudName=()=>cloud?(cloud.user.firstName||(cloud.user.email||'').split('@')[0]||'tú'):'';
 function cloudMsg(t,busy){$('#cErr').textContent=t||'';$('#cBtns').hidden=!!busy}
@@ -918,6 +1217,7 @@ async function cloudInit(){
   try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method,emailVerified:u.emailVerified,avatar:u.profilePictureUrl}})}
   catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Revisa tu internet y recarga la página.');return}
   LK='pinup-u-'+u.id;
+  UNI=r.university||null;if(UNI)ls.set(UK,UNI);
   const n=blank();
   for(const x of r.docs){if(x.k==='cfg')n.cfg=mig(x);else if(x.k==='map'){n.map={...x.m};n.ign=x.ign||[];n.sync=x.sync||0}
     else if(x.k==='acct')n.acct=x;else if(x.k==='g')n.g.push(x);else if(x.k==='i')n.i.push(x);else if(x.k==='f')n.f.push(x)}

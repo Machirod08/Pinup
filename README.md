@@ -30,3 +30,12 @@ Apple no deja leer SMS. Con la app publicada en Vercel, una automatización de A
 | Supabase Edge Function `pinup-api` | `supabase/functions/pinup-api` | Verifica el token de WorkOS y lee o escribe solo los datos de ese usuario |
 
 Las tablas tienen RLS activo y ningún permiso para el navegador: solo la función (con la llave de servicio) puede tocarlas. El inicio de sesión en la nube funciona en `https://pinup-three.vercel.app` y en `http://localhost:5178`; en cualquier otra dirección Pinup usa la cuenta local de antes.
+
+## Mapa de la zona y bolsillo
+
+- **Universidades:** Los Andes, Javeriana, La Sabana, El Rosario, El Bosque y Externado. Cada usuario elige la suya al entrar (se guarda en `profiles.university`).
+- **Mapa:** restaurantes, gasolineras y parqueaderos cerca de cada universidad (266 lugares de OpenStreetMap, en `supabase/seed/places.json` y la tabla `places`). Se ordenan por cercanía, mejor precio o mejor calidad, y se filtran por descuento o tarjeta de sellos.
+- **Precios y calidad:** los reportan los estudiantes (`place_reviews`, vista `place_stats`). El dueño puede fijar un precio de referencia (`price_ref`), un descuento (`discount`) y sus días (`discount_days`) desde el Table Editor de Supabase.
+- **Bolsillo:** tarjetas de sellos (`loyalty_cards`, `loyalty_events`). Un sello por día y tienda; con 10 sellos, un pedido gratis. Solo se sella con el PIN de la tienda, que se guarda cifrado (PBKDF2) y que nunca va en la app. Tras 5 PIN errados la tarjeta se bloquea 15 minutos.
+
+Datos de lugares © colaboradores de OpenStreetMap (licencia ODbL).
