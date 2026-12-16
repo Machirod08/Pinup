@@ -179,6 +179,16 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
   <div class="gbox">
     <div class="brand"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff2e7e"/><path d="M12.5 24V9h5a4.5 4.5 0 0 1 0 9h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pinup</span></div>
 
+    <div id="gCloud" class="f" hidden>
+      <h2>Entra a Pinup</h2>
+      <p class="gsub">Usa tu cuenta de Google o tu correo y contraseña. Después eliges un PIN para entrar rápido.</p>
+      <div class="f" id="cBtns">
+        <button class="acc" type="button" id="cIn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M17.6 12.2c0-.4 0-.8-.1-1.2H12v2.3h3.2a2.8 2.8 0 0 1-1.2 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.4z" fill="#4285f4"/><path d="M12 18c1.6 0 2.9-.5 3.9-1.4L14 15.1c-.5.4-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H6.8v1.6A6 6 0 0 0 12 18z" fill="#34a853"/><path d="M8.7 13.3a3.6 3.6 0 0 1 0-2.6V9.1H6.8a6 6 0 0 0 0 5.8z" fill="#fbbc05"/><path d="M12 8.3c.9 0 1.6.3 2.2.9l1.7-1.7A6 6 0 0 0 6.8 9.1l1.9 1.6C9.2 9.3 10.5 8.3 12 8.3z" fill="#ea4335"/></svg>Entrar con Google o correo</button>
+        <button class="link" type="button" id="cUp">¿No tienes cuenta? Créala aquí</button>
+      </div>
+      <p class="gerr" id="cErr" role="alert"></p>
+    </div>
+
     <form id="gSign" class="f" hidden>
       <h2>Crea tu cuenta</h2>
       <p class="gsub">Tu usuario y contraseña sirven para recuperar el acceso. Después eliges un PIN para entrar rápido.</p>
@@ -320,7 +330,7 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
       <div class="card f">
         <h3>Tu cuenta</h3>
         <p>Usuario: <b id="uName"></b></p>
-        <div class="btns"><button class="ghost" id="chPin">Cambiar PIN</button><button class="ghost" id="lockNow">Bloquear ahora</button></div>
+        <div class="btns"><button class="ghost" id="chPin">Cambiar PIN</button><button class="ghost" id="lockNow">Bloquear ahora</button><button class="ghost" id="logout" hidden>Cerrar sesión</button></div>
         <p class="note">Pinup se bloquea solo cuando sales de la app por más de un minuto.</p>
       </div>
       <div class="card f">
@@ -393,7 +403,14 @@ const DEF={mesada:1200000,amt:{estudios:200000,transporte:150000,comida:400000,f
 /* Versiones anteriores guardaban porcentajes: se convierten a montos con la misma mesada. */
 const mig=c=>{if(c&&!c.amt&&c.pct){c.amt={};for(const k in c.pct)c.amt[k]=Math.round(c.mesada*(c.pct[k]||0)/100);delete c.pct}return c};
 const cfg=()=>mig(S.cfg)||DEF;
-const LK='mi-mesada-v1',PK='pinup-pend',FK='pinup-fails',HK='pinup-hide-steps';
+/* Cuentas en la nube: inicio de sesión con WorkOS (Google o correo) y datos en Supabase.
+   Solo se activa en la dirección publicada (y en la de pruebas local). */
+const WOS_CLIENT='client_01M9X1CDBJC7QM1CMS8A07C8TJ';
+const AK_URL='https://cdn.jsdelivr.net/npm/@workos-inc/authkit-js@0.20.5/dist/index.mjs';
+const API='https://aniftjjorkvqqlrqbdht.supabase.co/functions/v1/pinup-api';
+const CLOUD=['https://pinup-three.vercel.app','http://localhost:5178'].includes(location.origin);
+const RK='pinup-repin';
+let LK='mi-mesada-v1';const PK='pinup-pend',FK='pinup-fails',HK='pinup-hide-steps';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CO');
@@ -413,14 +430,33 @@ let locked=true,pend=ls.get(PK,[]);
 
 /* ---------- storage ---------- */
 function local(){ls.set(LK,S)}
-{const r=ls.get(LK,null);if(r)S=Object.assign(blank(),r);mig(S.cfg)}
-async function put(doc){local();if(!db)return;try{await db.doc(base+doc.id).set(JSON.parse(JSON.stringify(doc)))}catch(e){status('No se pudo guardar en la nube; queda guardado en este equipo.')}}
-async function rm(id){local();if(!db)return;try{await db.doc(base+id).delete()}catch(e){}}
+if(!CLOUD){const r=ls.get(LK,null);if(r)S=Object.assign(blank(),r);mig(S.cfg)}
+/* Nube (Supabase vía la función pinup-api): los cambios se juntan y se envían en lote. */
+let cloud=null,akc=null,qT=null;const Q={put:new Map(),del:new Set()};
+async function api(body){
+  const t=await cloud.ak.getAccessToken();
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('api '+r.status);return r.json()}
+function cq(ms){clearTimeout(qT);qT=setTimeout(flushQ,ms||400)}
+async function flushQ(){
+  if(!cloud||!(Q.put.size||Q.del.size))return;
+  const docs=[...Q.put.values()],ids=[...Q.del];Q.put.clear();Q.del.clear();
+  try{if(docs.length)await api({action:'put',docs});if(ids.length)await api({action:'del',ids});status('Guardado en tu cuenta de Pinup: lo ves igual en cualquier dispositivo.')}
+  catch(e){for(const d of docs)if(!Q.put.has(d.id))Q.put.set(d.id,d);for(const i of ids)Q.del.add(i);status('Sin conexión: tus cambios se guardan cuando vuelva internet.');cq(8000)}}
+addEventListener('online',()=>cq(100));
+addEventListener('pagehide',()=>{if(cloud)flushQ()});
+async function put(doc){local();
+  if(cloud){Q.del.delete(doc.id);Q.put.set(doc.id,JSON.parse(JSON.stringify(doc)));cq();return}
+  if(!db)return;try{await db.doc(base+doc.id).set(JSON.parse(JSON.stringify(doc)))}catch(e){status('No se pudo guardar en la nube; queda guardado en este equipo.')}}
+async function rm(id){local();
+  if(cloud){Q.put.delete(id);Q.del.add(id);cq();return}
+  if(!db)return;try{await db.doc(base+id).delete()}catch(e){}}
 function saveCfg(){S.cfg.id='cfg';S.cfg.k='cfg';put(S.cfg)}
 function saveMap(){S.ign=S.ign.slice(-300);put({id:'map',k:'map',m:S.map,ign:S.ign,sync:S.sync})}
 function status(t){$('#sync').textContent=t}
 (async()=>{
   try{
+    if(CLOUD)return;
     if(!window.claude||!claude.use){status('Tus datos se guardan en este equipo.');return}
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
     if(!d||!u){status('Tus datos se guardan en este equipo.');return}
@@ -594,7 +630,7 @@ function renderCfg(){
   if(document.activeElement!==$('#mes'))$('#mes').value=S.cfg?c.mesada.toLocaleString('es-CO'):'';
   if(!$('#pcts').children.length)$('#pcts').innerHTML=M.map(m=>`<div class="pctrow" style="--c:${m.c}"><span class="ic sm">${svg(m.id)}</span><label class="nm" for="n_${m.id}">${m.n}<small>${m.t}</small></label><input id="n_${m.id}" inputmode="numeric" placeholder="0"><span class="note" id="s_${m.id}"></span></div>`).join('');
   for(const m of M)if(document.activeElement!==$('#n_'+m.id))$('#n_'+m.id).value=S.cfg?(c.amt[m.id]||0).toLocaleString('es-CO'):'';
-  $('#uName').textContent=S.acct?S.acct.user:'';
+  $('#uName').textContent=cloud?cloudName()+(cloud.user.email?' · '+cloud.user.email:''):S.acct?S.acct.user:'';
   sumUpd();
 }
 function sumUpd(){
@@ -617,6 +653,8 @@ $('#saveCfg').onclick=()=>{
 $('#wipe').onclick=async()=>{
   if(!await ask('Esto borra tu cuenta, tu PIN, tu mesada, todos tus movimientos y gastos fijos. No se puede deshacer.',{t:'Borrar todo',yes:'Sí, borrar todo'}))return;
   const ids=['cfg','map','acct'].concat(S.g.map(x=>x.id),S.f.map(x=>x.id),S.i.map(x=>x.id));
+  if(cloud){try{Q.put.clear();Q.del.clear();await api({action:'wipe'})}catch(e){toast('No se pudo borrar: revisa tu internet');return}
+    S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();cloud.ak.signOut({returnTo:location.origin+'/'});return}
   S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();for(const i of ids)await rm(i);locked=true;start();toast('Datos borrados')};
 
 /* ---------- agregar / editar ---------- */
@@ -769,7 +807,7 @@ async function hsh(txt,sl){
 }
 let pinMode='unlock',pinBuf='',pinFirst='',busy=false,pendSign=null,changing=false,fails=+ls.get(FK,0)||0,hiddenAt=0;
 const userKey=u=>norm(u).trim();
-function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
+function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
 function dots(){$('#dots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
 function showPin(mode,err){
   pinMode=mode;pinBuf='';dots();
@@ -781,6 +819,11 @@ function showPin(mode,err){
 }
 function start(){
   changing=false;pendSign=null;
+  if(CLOUD){
+    if(!cloud){view('gCloud');return}
+    if(!S.acct||!S.acct.pp||ls.get(RK,false)){ls.set(RK,false);fails=0;ls.set(FK,0);showPin('new1');return}
+    if(fails>=5){reauth();return}
+    showPin('unlock');return}
   if(!S.acct){view('gSign');$('#sErr').textContent='';setTimeout(()=>$('#sUser').focus(),30);return}
   if(fails>=5){loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.');return}
   showPin('unlock');
@@ -803,7 +846,7 @@ async function pinKey(d){
   try{
     if(pinMode==='unlock'){
       if(await chkPin(v)){fails=0;ls.set(FK,0);unlock()}
-      else{fails++;ls.set(FK,fails);if(fails>=5)loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.');else showPin('unlock',`PIN incorrecto. Te quedan ${5-fails} ${5-fails===1?'intento':'intentos'}.`)}
+      else{fails++;ls.set(FK,fails);if(fails>=5)(CLOUD?reauth():loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.'));else showPin('unlock',`PIN incorrecto. Te quedan ${5-fails} ${5-fails===1?'intento':'intentos'}.`)}
     }else if(pinMode==='cur'){
       if(await chkPin(v))showPin('new1');else showPin('cur','Ese no es tu PIN actual')
     }else if(pinMode==='new1'){
@@ -814,6 +857,7 @@ async function pinKey(d){
       else{
         const pn=salt(),pp=await hsh(v,pn);
         if(pendSign){const ps=salt();S.acct={id:'acct',k:'acct',user:pendSign.user,ps,ph:await hsh(pendSign.pass,ps),pn,pp,created:Date.now()};pendSign=null}
+        else if(!S.acct)S.acct={id:'acct',k:'acct',user:cloudName(),pn,pp,created:Date.now()};
         else Object.assign(S.acct,{pn,pp});
         put(S.acct);fails=0;ls.set(FK,0);pinFirst='';
         if(changing){closeGate();toast('PIN cambiado')}else{unlock();toast('Listo. La próxima vez entras con tu PIN')}
@@ -822,7 +866,7 @@ async function pinKey(d){
   }finally{busy=false}
 }
 $('#pad').onclick=e=>{const b=e.target.closest('[data-d]');if(b)pinKey(b.dataset.d)};
-$('#pForgot').onclick=()=>loginView();
+$('#pForgot').onclick=()=>CLOUD?reauth():loginView();
 $('#pCancel').onclick=()=>{pinFirst='';closeGate()};
 $('#lBack').onclick=()=>showPin('unlock');
 $('#gSign').onsubmit=e=>{e.preventDefault();
@@ -853,7 +897,46 @@ function route(){fromUrl();
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   $('#fab').hidden=v==='ajustes'}
 addEventListener('hashchange',route);
-render();route();start();
+/* ---------- cuentas en la nube (WorkOS + Supabase) ---------- */
+const cloudName=()=>cloud?(cloud.user.firstName||(cloud.user.email||'').split('@')[0]||'tú'):'';
+function cloudMsg(t,busy){$('#cErr').textContent=t||'';$('#cBtns').hidden=!!busy}
+/* Volver a entrar con Google o correo y luego crear un PIN nuevo */
+async function reauth(){ls.set(RK,true);fails=0;ls.set(FK,0);await flushQ();if(cloud)cloud.ak.signOut({returnTo:location.origin+'/'})}
+async function cloudInit(){
+  view('gCloud');cloudMsg('Conectando…',true);
+  let method=null;
+  try{
+    const {createClient}=await import(AK_URL);
+    akc=await createClient(WOS_CLIENT,{redirectUri:location.origin+'/',devMode:true,
+      onRedirectCallback:r=>{method=r.authenticationMethod;try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}},
+      onRefreshFailure:()=>{cloud=null;locked=true;view('gCloud');cloudMsg('Tu sesión terminó. Vuelve a entrar.')}});
+  }catch(e){cloudMsg('No se pudo cargar el inicio de sesión. Revisa tu internet y recarga la página.');return}
+  const u=akc.getUser();
+  if(!u){cloudMsg('');return}
+  cloud={ak:akc,user:u};
+  let r;
+  try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method}})}
+  catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Revisa tu internet y recarga la página.');return}
+  LK='pinup-u-'+u.id;
+  const n=blank();
+  for(const x of r.docs){if(x.k==='cfg')n.cfg=mig(x);else if(x.k==='map'){n.map={...x.m};n.ign=x.ign||[];n.sync=x.sync||0}
+    else if(x.k==='acct')n.acct=x;else if(x.k==='g')n.g.push(x);else if(x.k==='i')n.i.push(x);else if(x.k==='f')n.f.push(x)}
+  S=n;
+  /* Primera vez en la nube: se suben los datos que ya había en este navegador (sin la cuenta local). */
+  if(!r.docs.length){const old=ls.get('mi-mesada-v1',null);
+    if(old&&(old.cfg||(old.g||[]).length||(old.i||[]).length||(old.f||[]).length)){
+      S.cfg=mig(old.cfg)||null;S.g=old.g||[];S.i=old.i||[];S.f=old.f||[];S.map=old.map||{};S.ign=old.ign||[];S.sync=old.sync||0;
+      if(S.cfg)saveCfg();saveMap();for(const x of S.g.concat(S.i,S.f))put(x);
+      toast('Subimos a tu cuenta los datos que tenías en este equipo')}}
+  local();render();status('Guardado en tu cuenta de Pinup: lo ves igual en cualquier dispositivo.');
+  $('#logout').hidden=false;
+  start();
+}
+$('#cIn').onclick=()=>{if(akc){cloudMsg('Abriendo…',true);akc.signIn()}};
+$('#cUp').onclick=()=>{if(akc){cloudMsg('Abriendo…',true);akc.signUp()}};
+$('#logout').onclick=async()=>{await flushQ();locked=true;cloud.ak.signOut({returnTo:location.origin+'/'})};
+
+render();route();CLOUD?cloudInit():start();
 if(NAT&&NAT.ready)try{NAT.ready()}catch(e){}
 }
 </script>
