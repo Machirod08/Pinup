@@ -204,6 +204,16 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .pad button{height:62px;font:700 26px "Space Grotesk",sans-serif;background:#0c3344;color:var(--ice);border-radius:18px}
 .pad button:active{background:var(--acc)}
+.embed{background:rgba(255,180,0,.14);border:2px solid #ffb400;border-radius:18px;padding:14px;display:grid;gap:8px;font-size:15px}
+.embed b{font:700 17px "Space Grotesk",sans-serif;color:#ffd36b}
+.embed .cl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.embed code{background:#0c3344;color:var(--ice);font-size:15px;padding:6px 10px;border-radius:10px}
+.embed button{background:#ffb400;color:#06222e;min-height:40px;padding:6px 14px}
+.chelp{font-size:14px;opacity:.92}
+.chelp summary{cursor:pointer;color:#ffd1e3;text-decoration:underline;text-align:center;list-style:none;padding:6px}
+.chelp summary::-webkit-details-marker{display:none}
+.chelp ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px}
+#cRetry{justify-content:center}#cRetry button{background:transparent;color:var(--ice);border:1.5px solid rgba(223,241,247,.45)}
 .link{background:none;color:#ffd1e3;text-decoration:underline;font-weight:500;justify-self:center}
 #gPin{display:grid;gap:18px}
 .shake{animation:sh .35s}
@@ -242,6 +252,17 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
         <button class="link" type="button" id="cUp">¿No tienes cuenta? Créala aquí</button>
       </div>
       <p class="gerr" id="cErr" role="alert"></p>
+      <div class="btns" id="cRetry" hidden><button type="button" id="cReload">Reintentar</button><button type="button" id="cReset">Entrar de nuevo</button></div>
+      <div class="embed" id="cEmbed" hidden>
+        <b>Ábrelo en tu navegador</b>
+        <p id="cEmbedT"></p>
+        <div class="cl"><code>pinup-three.vercel.app</code><button type="button" id="cCopy">Copiar link</button><button type="button" id="cChrome" hidden>Abrir en Chrome</button></div>
+      </div>
+      <details class="chelp"><summary>¿No puedes entrar?</summary><ul>
+        <li>Abre <b>pinup-three.vercel.app</b> en Chrome, Edge o Safari. Dentro de WhatsApp, Instagram u otras apps, Google puede bloquear el inicio de sesión.</li>
+        <li>Si se queda en «Conectando…», en unos segundos aparece el botón «Entrar de nuevo».</li>
+        <li>¿Olvidaste tu PIN? En la pantalla del PIN toca «¿Olvidaste tu PIN?», vuelve a entrar con Google y eliges uno nuevo. Tus datos no se pierden.</li>
+      </ul></details>
     </div>
 
     <div id="gUni" class="f" hidden>
@@ -487,6 +508,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Deshacer</button></div>
 
 <script>
+if(/\.vercel\.app$/i.test(location.hostname)&&location.hostname!=='pinup-three.vercel.app')location.replace('https://pinup-three.vercel.app/'+location.hash);
 {
 const IC={
  estudios:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
@@ -522,6 +544,13 @@ const cfg=()=>mig(S.cfg)||DEF;
    Solo se activa en la dirección publicada (y en la de pruebas local). */
 const WOS_CLIENT='client_01M9X1CDBJC7QM1CMS8A07C8TJ';
 const AK_URL='https://cdn.jsdelivr.net/npm/@workos-inc/authkit-js@0.20.5/dist/index.mjs';
+const AK_LOCAL='/vendor/authkit-js-0.20.5.js';
+const MAIN_URL='https://pinup-three.vercel.app/';
+/* Navegadores dentro de otras apps (Claude, WhatsApp, Instagram, Facebook, TikTok…): Google no deja iniciar sesión ahí. */
+const UA=navigator.userAgent||'';
+const IN_CLAUDE=/\bClaude\//.test(UA);
+const IN_APP=IN_CLAUDE||/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|LinkedInApp|MicroMessenger|Twitter|Electron\/|; wv\)/i.test(UA)||(/iPhone|iPad|iPod/.test(UA)&&!/Safari\//.test(UA));
+const ANDROID=/Android/i.test(UA);
 const API='https://aniftjjorkvqqlrqbdht.supabase.co/functions/v1/pinup-api';
 const CLOUD=['https://pinup-three.vercel.app','http://localhost:5178'].includes(location.origin);
 const RK='pinup-repin';
@@ -930,6 +959,7 @@ function showPin(mode,err){
   const T={unlock:['Hola, '+(S.acct?S.acct.user:''),'Escribe tu PIN para entrar'],new1:['Crea tu PIN','4 números para entrar rápido a Pinup'],new2:['Repite tu PIN','Para confirmar que lo escribiste bien'],cur:['Cambiar PIN','Primero escribe tu PIN actual']}[mode];
   $('#pT').textContent=T[0];$('#pS').textContent=T[1];$('#pE').textContent=err||'';
   $('#pForgot').hidden=mode!=='unlock';$('#pCancel').hidden=!changing;
+  $('#pForgot').textContent=CLOUD?'¿Olvidaste tu PIN? Vuelve a entrar con Google o tu correo':'¿Olvidaste tu PIN? Entra con tu contraseña';
   view('gPin');
   if(err){const p=$('#dots');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}
 }
@@ -1060,11 +1090,14 @@ const dtxt=m=>m<1000?m+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 const walk=m=>m<=2500?Math.max(1,Math.round(m/80))+' min a pie':Math.round(m/400)+' min en carro';
 let PL=null,PLz=null,mCat='comida',mSort='near',mDisc=false,mLoy=false,ORG=null,LMAP=null,LLAY=null,leafP=null,mapBusy=false;
 const LF='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+/* Primero la copia que viene con Pinup; si no está, la del CDN (con verificación de integridad). */
+function loadLeaflet(base,sri){return new Promise((res,rej)=>{
+  const l=document.createElement('link');l.rel='stylesheet';l.href=base+'leaflet.css';if(sri){l.integrity=sri[0];l.crossOrigin=''}document.head.append(l);
+  const sc=document.createElement('script');sc.src=base+'leaflet.js';if(sri){sc.integrity=sri[1];sc.crossOrigin=''}
+  sc.onload=()=>window.L&&window.L.map?res():(l.remove(),sc.remove(),rej(new Error('leaflet')));sc.onerror=()=>{l.remove();sc.remove();rej(new Error('leaflet'))};document.head.append(sc)})}
 function leaflet(){
-  if(window.L)return Promise.resolve();if(leafP)return leafP;
-  leafP=new Promise((res,rej)=>{
-    const l=document.createElement('link');l.rel='stylesheet';l.href=LF+'leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.append(l);
-    const sc=document.createElement('script');sc.src=LF+'leaflet.js';sc.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';sc.crossOrigin='';sc.onload=res;sc.onerror=()=>{leafP=null;rej(new Error('leaflet'))};document.head.append(sc)});
+  if(window.L&&window.L.map)return Promise.resolve();if(leafP)return leafP;
+  leafP=loadLeaflet('/vendor/leaflet/').catch(()=>loadLeaflet(LF,['sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=','sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='])).catch(e=>{leafP=null;throw e});
   return leafP}
 $('#mCat').innerHTML=Object.entries(CAT).map(([k,c])=>`<button type="button" style="--c:${c.c}" data-c="${k}" aria-pressed="${k===mCat}">${csv(k)}${c.n}</button>`).join('');
 $('#mCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;mCat=b.dataset.c;$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
@@ -1198,24 +1231,43 @@ $('#stPad').onclick=e=>{const b=e.target.closest('[data-d]');if(b)stKey(b.datase
 
 /* ---------- cuentas en la nube (WorkOS + Supabase) ---------- */
 const cloudName=()=>cloud?(cloud.user.firstName||(cloud.user.email||'').split('@')[0]||'tú'):'';
-function cloudMsg(t,busy){$('#cErr').textContent=t||'';$('#cBtns').hidden=!!busy}
+function cloudMsg(t,busy,retry){$('#cErr').textContent=t||'';$('#cBtns').hidden=!!busy;$('#cRetry').hidden=!retry}
+/* Borra la sesión guardada en este navegador (no borra tus datos de Pinup) */
+function clearSession(){try{for(const k of Object.keys(localStorage))if(k.startsWith('workos:'))localStorage.removeItem(k);sessionStorage.removeItem('workos:code-verifier')}catch(e){}}
+/* Cerrar sesión en WorkOS; si no hay sesión activa, se limpia este navegador y se vuelve a la entrada */
+function signOutAll(){try{if(akc&&akc.getUser()){akc.signOut({returnTo:location.origin+'/'});return}}catch(e){}clearSession();location.replace(location.origin+'/')}
 /* Volver a entrar con Google o correo y luego crear un PIN nuevo */
-async function reauth(){ls.set(RK,true);fails=0;ls.set(FK,0);await flushQ();if(cloud)cloud.ak.signOut({returnTo:location.origin+'/'})}
+async function reauth(){ls.set(RK,true);fails=0;ls.set(FK,0);try{await flushQ()}catch(e){}signOutAll()}
+async function loadAK(){try{return await import(AK_LOCAL)}catch(e){return await import(AK_URL)}}
+function showEmbed(){
+  if(!IN_APP)return;
+  $('#cEmbed').hidden=false;
+  $('#cEmbedT').textContent=IN_CLAUDE?'Estás viendo Pinup dentro de la app de Claude. Si Google no te deja entrar aquí, abre el link en Chrome, Edge o Safari:':'Estás abriendo Pinup dentro de otra app (WhatsApp, Instagram…) y ahí Google no deja iniciar sesión. Toca ⋮ o ••• y elige «Abrir en el navegador», o copia el link:';
+  $('#cChrome').hidden=!ANDROID||IN_CLAUDE;
+}
+$('#cCopy').onclick=async()=>{try{await navigator.clipboard.writeText(MAIN_URL);toast('Link copiado. Pégalo en Chrome, Edge o Safari.')}catch(e){toast('Copia este link: '+MAIN_URL)}};
+$('#cChrome').onclick=()=>{location.href='intent://pinup-three.vercel.app/#Intent;scheme=https;package=com.android.chrome;end'};
+$('#cReload').onclick=()=>location.reload();
+$('#cReset').onclick=()=>{clearSession();location.replace(location.origin+'/')};
 async function cloudInit(){
-  view('gCloud');cloudMsg('Conectando…',true);
+  view('gCloud');cloudMsg('Conectando…',true);showEmbed();
+  const slow=setTimeout(()=>{if(!akc)cloudMsg('Está tardando más de lo normal. Revisa tu internet o toca Reintentar.',true,true)},12000);
   let method=null;
   try{
-    const {createClient}=await import(AK_URL);
+    const {createClient}=await loadAK();
     akc=await createClient(WOS_CLIENT,{redirectUri:location.origin+'/',devMode:true,
       onRedirectCallback:r=>{method=r.authenticationMethod;try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}},
       onRefreshFailure:()=>{cloud=null;locked=true;view('gCloud');cloudMsg('Tu sesión terminó. Vuelve a entrar.')}});
-  }catch(e){cloudMsg('No se pudo cargar el inicio de sesión. Revisa tu internet y recarga la página.');return}
+  }catch(e){clearTimeout(slow);cloudMsg('No se pudo cargar el inicio de sesión. Revisa tu internet y toca Reintentar.',true,true);return}
+  clearTimeout(slow);
   const u=akc.getUser();
   if(!u){cloudMsg('');return}
   cloud={ak:akc,user:u};
+  cloudMsg('Abriendo tu cuenta…',true);
   let r;
   try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method,emailVerified:u.emailVerified,avatar:u.profilePictureUrl}})}
-  catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Revisa tu internet y recarga la página.');return}
+  catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Toca Reintentar o «Entrar de nuevo».',true,true);return}
+  cloudMsg('');
   LK='pinup-u-'+u.id;
   UNI=r.university||null;if(UNI)ls.set(UK,UNI);
   const n=blank();
@@ -1232,9 +1284,9 @@ async function cloudInit(){
   $('#logout').hidden=false;
   start();
 }
-$('#cIn').onclick=()=>{if(akc){cloudMsg('Abriendo…',true);akc.signIn()}};
-$('#cUp').onclick=()=>{if(akc){cloudMsg('Abriendo…',true);akc.signUp()}};
-$('#logout').onclick=async()=>{await flushQ();locked=true;cloud.ak.signOut({returnTo:location.origin+'/'})};
+$('#cIn').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signIn().catch(()=>cloudMsg('No se pudo abrir el inicio de sesión. Toca Reintentar.',false,true))};
+$('#cUp').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signUp().catch(()=>cloudMsg('No se pudo abrir el registro. Toca Reintentar.',false,true))};
+$('#logout').onclick=async()=>{try{await flushQ()}catch(e){}locked=true;signOutAll()};
 
 render();route();CLOUD?cloudInit():start();
 if(NAT&&NAT.ready)try{NAT.ready()}catch(e){}

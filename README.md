@@ -37,5 +37,7 @@ Las tablas tienen RLS activo y ningún permiso para el navegador: solo la funci�
 - **Mapa:** restaurantes, gasolineras y parqueaderos cerca de cada universidad (266 lugares de OpenStreetMap, en `supabase/seed/places.json` y la tabla `places`). Se ordenan por cercanía, mejor precio o mejor calidad, y se filtran por descuento o tarjeta de sellos.
 - **Precios y calidad:** los reportan los estudiantes (`place_reviews`, vista `place_stats`). El dueño puede fijar un precio de referencia (`price_ref`), un descuento (`discount`) y sus días (`discount_days`) desde el Table Editor de Supabase.
 - **Bolsillo:** tarjetas de sellos (`loyalty_cards`, `loyalty_events`). Un sello por día y tienda; con 10 sellos, un pedido gratis. Solo se sella con el PIN de la tienda, que se guarda cifrado (PBKDF2) y que nunca va en la app. Tras 5 PIN errados la tarjeta se bloquea 15 minutos.
+- **Librerías incluidas:** el inicio de sesión (authkit-js 0.20.5) y el mapa (Leaflet 1.9.4) vienen en `vendor/` (licencias en `vendor/LICENSES.txt`), así la app no depende de que un CDN abra. Si fallan, se usa jsDelivr como respaldo.
+- **Si alguien no puede entrar:** la pantalla de entrada avisa cuando Pinup se abre dentro de otra app (WhatsApp, Instagram, la app de Claude), donde Google puede bloquear el inicio de sesión, y muestra «Reintentar» y «Entrar de nuevo» si algo se queda cargando.
 
 Datos de lugares © colaboradores de OpenStreetMap (licencia ODbL).
