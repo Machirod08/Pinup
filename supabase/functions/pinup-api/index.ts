@@ -75,6 +75,17 @@ async function logLogin(uid: string, sid: string | null, method: string | null, 
 
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
 
+// Trae todas las filas de a 1.000 (el máximo que devuelve la API por consulta).
+async function allRows(make: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>) {
+  const out: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await make(from, from + 999);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "method" }, 405);
@@ -143,21 +154,26 @@ Deno.serve(async (req) => {
   if (body.action === "places") {
     const zone = UNIS.has(body.zone) ? body.zone : null;
     if (!zone) return json(req, { error: "zone" }, 400);
-    const { data: places, error } = await db.from("places").select(PLACE_COLS).contains("zones", [zone]);
-    if (error) return json(req, { error: error.message }, 500);
-    const ids = (places ?? []).map((p) => p.id);
-    const [{ data: stats }, { data: mine }] = await Promise.all([
-      db.from("place_stats").select("*").in("place_id", ids),
-      db.from("place_reviews").select("place_id,stars,price").eq("user_id", uid).in("place_id", ids),
-    ]);
-    const S = new Map((stats ?? []).map((s) => [s.place_id, s]));
-    const M = new Map((mine ?? []).map((s) => [s.place_id, s]));
+    // Sin filtrar por lista de ids: con cientos de lugares la URL sería demasiado larga.
+    // place_stats solo tiene los lugares que ya tienen opiniones.
+    let places: any[], stats: any[], mine: any[];
+    try {
+      [places, stats, mine] = await Promise.all([
+        allRows((a, b) => db.from("places").select(PLACE_COLS).contains("zones", [zone]).order("id").range(a, b)),
+        allRows((a, b) => db.from("place_stats").select("*").order("place_id").range(a, b)),
+        allRows((a, b) => db.from("place_reviews").select("place_id,stars,price,comment").eq("user_id", uid).order("place_id").range(a, b)),
+      ]);
+    } catch (e) {
+      return json(req, { error: String((e as any)?.message ?? e) }, 500);
+    }
+    const S = new Map(stats.map((s) => [s.place_id, s]));
+    const M = new Map(mine.map((s) => [s.place_id, s]));
     return json(req, {
-      places: (places ?? []).map((p) => {
+      places: places.map((p) => {
         const s: any = S.get(p.id) ?? {};
         const m: any = M.get(p.id) ?? {};
         return { ...p, stars: s.stars ? +s.stars : null, n_stars: s.n_stars ?? 0, price: p.price_ref ?? (s.price ? Math.round(s.price) : null),
-          n_prices: s.n_prices ?? 0, my_stars: m.stars ?? null, my_price: m.price ?? null };
+          n_prices: s.n_prices ?? 0, n_comments: s.n_comments ?? 0, my_stars: m.stars ?? null, my_price: m.price ?? null, my_comment: m.comment ?? null };
       }),
     });
   }
@@ -166,13 +182,30 @@ Deno.serve(async (req) => {
     const pid = str(body.place_id, 40);
     const stars = Number.isInteger(body.stars) && body.stars >= 1 && body.stars <= 5 ? body.stars : null;
     const price = Number.isInteger(body.price) && body.price > 0 && body.price <= 1000000 ? body.price : null;
-    if (!pid || (stars === null && price === null)) return json(req, { error: "review" }, 400);
+    // Comentario: texto plano de máximo 240 caracteres; "" lo borra.
+    const comment = typeof body.comment === "string"
+      ? body.comment.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240)
+      : undefined;
+    if (!pid || (stars === null && price === null && comment === undefined)) return json(req, { error: "review" }, 400);
     const row: any = { user_id: uid, place_id: pid, updated_at: new Date().toISOString() };
     if (stars !== null) row.stars = stars;
     if (price !== null) row.price = price;
+    if (comment !== undefined) row.comment = comment || null;
     const { error } = await db.from("place_reviews").upsert(row, { onConflict: "user_id,place_id" });
     if (error) return json(req, { error: error.message }, 500);
     return json(req, { ok: true });
+  }
+
+  // Comentarios de un lugar: los más recientes, sin decir quién los escribió (solo si es tuyo).
+  if (body.action === "comments") {
+    const pid = str(body.place_id, 40);
+    if (!pid) return json(req, { error: "comments" }, 400);
+    const { data, error } = await db.from("place_reviews").select("user_id,stars,comment,updated_at")
+      .eq("place_id", pid).not("comment", "is", null).order("updated_at", { ascending: false }).limit(20);
+    if (error) return json(req, { error: error.message }, 500);
+    return json(req, {
+      comments: (data ?? []).map((c) => ({ stars: c.stars, comment: c.comment, at: c.updated_at, mine: c.user_id === uid })),
+    });
   }
 
   if (body.action === "cards") {

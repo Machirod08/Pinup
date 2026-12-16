@@ -171,6 +171,16 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .stars button{width:46px;height:46px;padding:0;font-size:26px;background:var(--soft);color:var(--mut);border-radius:12px}
 .stars button[aria-pressed=true]{background:var(--sun);color:#06222e}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.mnote{background:color-mix(in srgb,var(--c,#ff6a1a) 12%,var(--card));border-left:5px solid var(--c,#ff6a1a);border-radius:14px;padding:10px 14px;font-size:14px;margin:0 0 10px}
+.more{justify-self:center;margin-top:4px}
+.coms{display:grid;gap:8px}
+.com{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14.5px;overflow-wrap:anywhere}
+.com small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.com b{color:#e8a400;letter-spacing:1px}
+textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:76px;resize:vertical}
+.soon{display:grid;gap:10px;justify-items:center;line-height:1.5}
+.soon b{font:700 21px "Space Grotesk",sans-serif;color:var(--ink)}
+.glink{color:var(--sky);font-weight:600;text-decoration:underline}
 /* bolsillo */
 .wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
 .lc{border-radius:24px;padding:18px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#06222e));display:grid;gap:12px;box-shadow:0 16px 30px -18px var(--c)}
@@ -397,8 +407,9 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
     </div>
     <div id="map" role="region" aria-label="Mapa de la zona"></div>
     <p class="note" id="mCount" style="margin-bottom:8px"></p>
+    <p class="mnote" id="mNote"></p>
     <div id="mList" class="plist"></div>
-    <p class="note" style="margin-top:14px">Lugares: © colaboradores de OpenStreetMap. Precios y calificaciones: lo que reportan los estudiantes en Pinup. Toca un lugar para calificarlo o decir cuánto pagaste.</p>
+    <p class="note" style="margin-top:14px">Lugares: © colaboradores de OpenStreetMap. Estrellas, comentarios y precios de comida: lo que reportan los estudiantes en Pinup. Gasolina: precio de referencia del Ministerio de Minas. Parqueaderos: tope del Decreto 026 de 2026 de Bogotá.</p>
   </div>
 </section>
 
@@ -1057,6 +1068,8 @@ const UNIS={
   rosario:{n:'El Rosario',f:'Universidad del Rosario',z:'Centro · La Candelaria',c:'#d62839',ll:[4.60001,-74.07345]},
   bosque:{n:'El Bosque',f:'Universidad El Bosque',z:'Usaquén · Calle 131',c:'#0aa39a',ll:[4.71083,-74.03135]},
   externado:{n:'Externado',f:'Universidad Externado de Colombia',z:'Las Aguas · La Candelaria',c:'#8b3dff',ll:[4.59599,-74.06766]}};
+/* Zonas con mapa habilitado: punto desde donde se mide (la glorieta) y radio en metros. Las demás quedan pendientes. */
+const MAPZ={andes:{ll:[4.603115,-74.068031],r:1500,n:'la glorieta de la Calle 19 con Carrera 3',t:'Glorieta de la Calle 19 con Carrera 3'}};
 let UNI=CLOUD?null:ls.get(UK,null);if(UNI&&!UNIS[UNI])UNI=null;
 function uniView(next,cancel){
   view('gUni');$('#uniCancel').hidden=!cancel;$('#uniCancel').onclick=cancel||null;
@@ -1072,7 +1085,7 @@ function renderUni(){
   $('#hDate').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
   $('#hUni').hidden=!u;if(u){$('#hUni').textContent='📍 '+u.n;$('#hUni').style.setProperty('--uc',u.c)}
   $('#uUni').textContent=u?u.f:'Sin elegir';
-  $('#zName').textContent=u?u.n:'';$('#zSub').textContent=u?u.z+' · cerca de la '+u.f:'';
+  $('#zName').textContent=u?u.n:'';$('#zSub').textContent=u?(MAPZ[UNI]?u.z+' · 1,5 km alrededor de '+MAPZ[UNI].n:u.z+' · mapa pendiente para pronta habilitación'):'';
 }
 $('#quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;if(b.dataset.q==='add')openAdd();else location.hash=b.dataset.q};
 
@@ -1080,7 +1093,15 @@ const CAT={comida:{n:'Comida',c:'#ff6a1a',u:'almuerzo',ic:'<path d="M7 3v8a2 2 0
   gasolina:{n:'Gasolina',c:'#1e90ff',u:'galón',ic:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h5"/>'},
   parqueadero:{n:'Parqueaderos',c:'#8b3dff',u:'hora',ic:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>'}};
 const csv=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${CAT[k].ic}</svg>`;
-const KIND={restaurant:'Restaurante',fast_food:'Comida rápida',cafe:'Café',fuel:'Estación de servicio',parking:'Parqueadero'};
+const KIND={restaurant:'Restaurante',fast_food:'Comida rápida',cafe:'Café',food_court:'Plazoleta de comidas',ice_cream:'Heladería',bakery:'Panadería',pastry:'Pastelería',fuel:'Estación de servicio',parking:'Parqueadero'};
+/* Notas de precio por categoría (fuentes públicas) */
+const NOTE={
+  comida:'<b>Precios y estrellas:</b> los reportan los estudiantes en Pinup. Toca un lugar para calificarlo, comentar, decir cuánto pagaste o ver sus reseñas en Google Maps.',
+  gasolina:'<b>Galón en Bogotá (diciembre de 2026):</b> corriente $16.331 y ACPM $11.616, precio de referencia del Ministerio de Minas. Cada estación puede variar un poco.',
+  parqueadero:'<b>Tope legal en Bogotá (2026):</b> $230 por minuto en carro (unos $13.800 la hora) y $161 en moto, según el Decreto 026 de 2026. Cada parqueadero puede cobrar menos: si parqueas, cuenta cuánto pagaste.'};
+const hace=t=>{const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'hoy':d<2?'ayer':d<30?'hace '+d+' días':new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})};
+/* Enlace para ver estrellas y reseñas en Google Maps (solo enlace: no copiamos sus datos) */
+const gmaps=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(/^(Parqueadero( a nivel| subterráneo| de varios pisos| en terraza)?|Estación de servicio)$/.test(p.name)?p.lat+','+p.lon:p.name+(p.address?', '+p.address:'')+', Bogotá');
 const CUI={pizza:'Pizza',burger:'Hamburguesas',mexican:'Mexicana',coffee_shop:'Café',regional:'Colombiana',chicken:'Pollo',sandwich:'Sándwiches',italian:'Italiana',japanese:'Japonesa',sushi:'Sushi',vegetarian:'Vegetariana',vegan:'Vegana',ice_cream:'Helados',bakery:'Panadería',coffee:'Café',arab:'Árabe',chinese:'China',peruvian:'Peruana',american:'Americana',colombian:'Colombiana',juice:'Jugos',crepe:'Crepes',hot_dog:'Perros calientes',kebab:'Kebab',asian:'Asiática',seafood:'Mariscos',steak_house:'Carnes',international:'Internacional',breakfast:'Desayunos',dessert:'Postres',donut:'Donas',salad:'Ensaladas',thai:'Tailandesa',korean:'Coreana',indian:'India'};
 const cuis=c=>c?c.split(';').map(x=>CUI[x.trim()]||x.trim().replace(/_/g,' ')).slice(0,2).join(', '):'';
 const DAYS={Mo:'Lun',Tu:'Mar',We:'Mié',Th:'Jue',Fr:'Vie',Sa:'Sáb',Su:'Dom',PH:'festivos'};
@@ -1088,7 +1109,7 @@ const hours=h=>h?h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g,m=>DAYS[m]).replace(
 function far(a,b){const R=6371000,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.round(Math.hypot(x,y)*R)}
 const dtxt=m=>m<1000?m+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 const walk=m=>m<=2500?Math.max(1,Math.round(m/80))+' min a pie':Math.round(m/400)+' min en carro';
-let PL=null,PLz=null,mCat='comida',mSort='near',mDisc=false,mLoy=false,ORG=null,LMAP=null,LLAY=null,leafP=null,mapBusy=false;
+let PL=null,PLz=null,mCat='comida',mSort='near',mDisc=false,mLoy=false,ORG=null,LMAP=null,LLAY=null,leafP=null,mapBusy=false,LST=[],mMax=60,PEND=null;
 const LF='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
 /* Primero la copia que viene con Pinup; si no está, la del CDN (con verificación de integridad). */
 function loadLeaflet(base,sri){return new Promise((res,rej)=>{
@@ -1109,75 +1130,93 @@ $('#mGeo').onclick=()=>{
   if(!navigator.geolocation){toast('Tu navegador no comparte la ubicación');return}
   $('#mGeo').textContent='Buscando…';
   navigator.geolocation.getCurrentPosition(p=>{ORG=[p.coords.latitude,p.coords.longitude];$('#mGeo').textContent='Desde donde estoy';$('#mGeo').setAttribute('aria-pressed',true);drawMap()},
-    ()=>{$('#mGeo').textContent='Desde donde estoy';toast('No se pudo usar tu ubicación. Medimos desde la universidad.')},{enableHighAccuracy:true,timeout:10000})};
+    ()=>{$('#mGeo').textContent='Desde donde estoy';toast('No se pudo usar tu ubicación. Medimos desde la glorieta de la universidad.')},{enableHighAccuracy:true,timeout:10000})};
 function offMap(msg){$('#mOn').hidden=true;$('#mOff').hidden=false;$('#mOff').innerHTML=msg}
 async function renderMap(){
   renderUni();
   if(!cloud){offMap('El mapa de tu zona funciona en <b>pinup-three.vercel.app</b> con tu cuenta de Google o correo.');return}
   if(!UNI){offMap('Elige tu universidad para ver tu zona. <br><br><button class="acc" type="button" onclick="document.getElementById(\'zChange\').click()">Elegir universidad</button>');return}
+  if(!MAPZ[UNI]){offMap(`<div class="soon"><b>🚧 Pendiente para pronta habilitación</b><p>El mapa con precios, cercanía y calidad de la zona de la ${esc(UNIS[UNI].f)} queda pendiente para pronta habilitación.</p><p>Por ahora está disponible para la Universidad de los Andes.</p></div>`);return}
   $('#mOff').hidden=true;$('#mOn').hidden=false;
   if(!PL||PLz!==UNI){
     if(mapBusy)return;mapBusy=true;$('#mCount').textContent='Cargando los lugares de tu zona…';
-    try{const r=await api({action:'places',zone:UNI});PL=r.places;PLz=UNI}
+    try{const r=await api({action:'places',zone:UNI}),z=MAPZ[UNI];
+      /* Solo lo que está a 1,5 km o menos de la glorieta. q = calidad con más peso a los lugares con más opiniones. */
+      PL=r.places.map(p=>({...p,_r:far(z.ll,[p.lat,p.lon]),q:p.stars?(2*3.5+p.n_stars*p.stars)/(2+p.n_stars):null})).filter(p=>p._r<=z.r);PLz=UNI}
     catch(e){$('#mCount').textContent='No se pudieron cargar los lugares. Revisa tu internet.';return}
     finally{mapBusy=false}}
   drawMap();
 }
 function shown(){
-  const o=ORG||UNIS[UNI].ll;
-  let L=PL.filter(p=>p.category===mCat&&(!mDisc||p.discount)&&(!mLoy||p.loyalty)).map(p=>({...p,d:far(o,[p.lat,p.lon])}));
+  let L=PL.filter(p=>p.category===mCat&&(!mDisc||p.discount)&&(!mLoy||p.loyalty)).map(p=>({...p,d:ORG?far(ORG,[p.lat,p.lon]):p._r}));
   if(mSort==='near')L.sort((a,b)=>a.d-b.d);
   else if(mSort==='price')L.sort((a,b)=>(a.price==null)-(b.price==null)||(a.price||0)-(b.price||0)||a.d-b.d);
-  else L.sort((a,b)=>(a.stars==null)-(b.stars==null)||(b.stars||0)-(a.stars||0)||(b.n_stars||0)-(a.n_stars||0)||a.d-b.d);
+  else L.sort((a,b)=>(a.q==null)-(b.q==null)||(b.q||0)-(a.q||0)||(b.n_stars||0)-(a.n_stars||0)||a.d-b.d);
   return L}
 function plRow(p){
   const c=CAT[p.category];
-  const tags=[p.stars?`<span class="tag s">★ ${String(p.stars).replace('.',',')} (${p.n_stars})</span>`:'',
+  const tags=[p.stars?`<span class="tag s">★ ${String(p.stars).replace('.',',')} (${p.n_stars})</span>`:'',p.n_comments?`<span class="tag">💬 ${p.n_comments}</span>`:'',
     p.discount?`<span class="tag d">${esc(p.discount)}${p.discount_days?' · '+esc(p.discount_days):''}</span>`:'',
     p.loyalty?'<span class="tag l">Tarjeta de sellos</span>':'',p.opening_hours?`<span class="tag o">${esc(hours(p.opening_hours))}</span>`:''].join('');
   const sub=[p.category==='comida'?(cuis(p.cuisine)||KIND[p.kind]):(p.brand&&p.brand!==p.name?p.brand:KIND[p.kind]),dtxt(p.d)+' · '+walk(p.d)].filter(Boolean).join(' · ');
   return `<button type="button" class="pl" data-p="${esc(p.id)}" style="--c:${c.c}"><span class="ic sm" style="--c:${c.c}">${csv(p.category)}</span><span class="pm"><b>${esc(p.name)}</b><small>${esc(sub)}</small>${tags?'<span class="tags">'+tags+'</span>':''}</span><span class="pp">${p.price?fmt(p.price):'—'}<small>${p.price?c.u:'sin precio'}</small></span></button>`}
+function listMap(){
+  const L=LST,left=L.length-mMax;
+  $('#mList').innerHTML=L.length?L.slice(0,mMax).map(plRow).join('')+(left>0?`<button class="ghost more" type="button" id="mMore">Ver ${Math.min(60,left)} más · quedan ${left}</button>`:''):`<div class="empty">${mDisc?'Todavía no hay lugares con descuento registrado en esta categoría.':mLoy?'Todavía no hay tiendas con tarjeta de sellos en esta categoría.':'No encontramos lugares en esta categoría.'}</div>`}
 async function drawMap(){
-  if(!PL||!UNI)return;
-  const L=shown(),c=CAT[mCat];
-  $('#mCount').textContent=L.length?`${L.length} ${c.n.toLowerCase()==='comida'?'lugares para comer':c.n.toLowerCase()} ${ORG?'cerca de ti':'cerca de la '+UNIS[UNI].f}${mSort==='price'?' · los que no tienen precio van al final':mSort==='best'?' · los que no tienen calificación van al final':''}`:'';
-  $('#mList').innerHTML=L.length?L.map(plRow).join(''):`<div class="empty">${mDisc?'Todavía no hay lugares con descuento registrado en esta categoría.':mLoy?'Todavía no hay tiendas con tarjeta de sellos en esta categoría.':'No encontramos lugares en esta categoría.'}</div>`;
+  if(!PL||!UNI||!MAPZ[UNI])return;
+  const L=shown(),c=CAT[mCat],z=MAPZ[UNI],n=L.length;
+  const what=mCat==='comida'?(n===1?'lugar para comer':'lugares para comer'):mCat==='gasolina'?(n===1?'estación de gasolina':'estaciones de gasolina'):(n===1?'parqueadero':'parqueaderos');
+  $('#mCount').textContent=n?`${n} ${what} a menos de 1,5 km de ${z.n}${ORG?' · distancias desde donde estás':''}${mSort==='price'?' · los que no tienen precio van al final':mSort==='best'?' · los que no tienen calificación van al final':''}`:'';
+  $('#mNote').style.setProperty('--c',c.c);$('#mNote').innerHTML=NOTE[mCat];
+  LST=L;mMax=60;listMap();
+  if(PEND){const id=PEND;PEND=null;openPlace(id)}
   try{await leaflet()}catch(e){$('#map').innerHTML='<div class="empty">No se pudo cargar el mapa. La lista de abajo sigue funcionando.</div>';return}
   const u=UNIS[UNI];
-  if(!LMAP){LMAP=window.L.map('map',{scrollWheelZoom:false});window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LMAP);LLAY=window.L.layerGroup().addTo(LMAP)}
+  if(!LMAP){LMAP=window.L.map('map',{scrollWheelZoom:false,preferCanvas:true,zoomSnap:0.25});window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LMAP);LLAY=window.L.layerGroup().addTo(LMAP)}
   LLAY.clearLayers();
-  const pts=[u.ll];
-  window.L.circleMarker(u.ll,{radius:11,color:'#fff',weight:3,fillColor:u.c,fillOpacity:1}).bindTooltip(u.n).addTo(LLAY);
-  if(ORG){window.L.circleMarker(ORG,{radius:8,color:'#fff',weight:3,fillColor:'#06222e',fillOpacity:1}).bindTooltip('Tú').addTo(LLAY);pts.push(ORG)}
-  for(const p of L.slice(0,40)){
-    window.L.circleMarker([p.lat,p.lon],{radius:p.loyalty||p.discount?9:7,color:'#fff',weight:2,fillColor:p.discount?'#ff2e7e':p.loyalty?'#8b3dff':c.c,fillOpacity:.95})
-      .bindTooltip(p.name).on('click',()=>openPlace(p.id)).addTo(LLAY);pts.push([p.lat,p.lon])}
-  setTimeout(()=>{LMAP.invalidateSize();LMAP.fitBounds(pts.slice(0,mSort==='near'?16:41),{padding:[24,24],maxZoom:17})},30);
+  window.L.circle(z.ll,{radius:z.r,color:'#ff2e7e',weight:2,dashArray:'6 6',fillColor:'#ff2e7e',fillOpacity:.04,interactive:false}).addTo(LLAY);
+  for(const p of L)
+    window.L.circleMarker([p.lat,p.lon],{radius:p.loyalty||p.discount?8:6,color:'#fff',weight:1.5,fillColor:p.discount?'#ff2e7e':p.loyalty?'#8b3dff':c.c,fillOpacity:.9})
+      .bindTooltip(p.name).on('click',()=>openPlace(p.id)).addTo(LLAY);
+  window.L.circleMarker(u.ll,{radius:10,color:'#fff',weight:3,fillColor:u.c,fillOpacity:1}).bindTooltip(u.f).addTo(LLAY);
+  window.L.circleMarker(z.ll,{radius:9,color:'#fff',weight:3,fillColor:'#06222e',fillOpacity:1}).bindTooltip(z.t+' · desde aquí medimos').addTo(LLAY);
+  if(ORG)window.L.circleMarker(ORG,{radius:8,color:'#fff',weight:3,fillColor:'#ff2e7e',fillOpacity:1}).bindTooltip('Tú').addTo(LLAY);
+  const dl=z.r/111320,dn=z.r/(111320*Math.cos(z.ll[0]*Math.PI/180));
+  const near=[ORG||z.ll,...L.slice(0,16).map(p=>[p.lat,p.lon])];
+  setTimeout(()=>{LMAP.invalidateSize();LMAP.fitBounds(mSort==='near'&&n?near:[[z.ll[0]-dl,z.ll[1]-dn],[z.ll[0]+dl,z.ll[1]+dn]],{padding:[18,18],maxZoom:17})},30);
 }
-$('#mList').onclick=e=>{const b=e.target.closest('[data-p]');if(b)openPlace(b.dataset.p)};
+$('#mList').onclick=e=>{if(e.target.closest('#mMore')){mMax+=60;listMap();return}const b=e.target.closest('[data-p]');if(b)openPlace(b.dataset.p)};
 let plCur=null,plStars=0;
 function openPlace(id){
   const p=(PL||[]).find(x=>x.id===id);if(!p)return;plCur=p;plStars=p.my_stars||0;
-  const c=CAT[p.category],o=ORG||UNIS[UNI].ll,d=far(o,[p.lat,p.lon]);
-  const price=p.price_ref?`${fmt(p.price_ref)} por ${c.u} (precio de referencia${p.price_note?' · '+esc(p.price_note):''})`:p.price?`${fmt(p.price)} por ${c.u} · según ${p.n_prices} ${p.n_prices===1?'estudiante':'estudiantes'}`:'Nadie ha reportado el precio todavía. ¡Sé el primero!';
-  $('#plBody').innerHTML=`<div class="lt" style="display:flex;gap:12px;align-items:center"><span class="ic" style="--c:${c.c}">${csv(p.category)}</span><div><h2 id="plT" style="margin:0">${esc(p.name)}</h2><p class="note">${esc([p.category==='comida'?(cuis(p.cuisine)||KIND[p.kind]):(p.brand&&p.brand!==p.name?p.brand:KIND[p.kind]),dtxt(d)+' · '+walk(d)].filter(Boolean).join(' · '))}</p></div></div>
+  const c=CAT[p.category],d=ORG?far(ORG,[p.lat,p.lon]):p._r;
+  const price=p.price_ref?`${fmt(p.price_ref)} por ${c.u} · ${p.price_note?esc(p.price_note):'precio de referencia'}`:p.price?`${fmt(p.price)} por ${c.u} · según ${p.n_prices} ${p.n_prices===1?'estudiante':'estudiantes'}`:p.category==='parqueadero'?'Nadie ha reportado el precio todavía. Tope legal: $230 por minuto en carro y $161 en moto.':'Nadie ha reportado el precio todavía. ¡Sé el primero!';
+  const fee=p.category==='parqueadero'&&p.fee&&p.fee!=='yes'?(p.fee==='no'?'Gratis, según OpenStreetMap':'Publicada en OpenStreetMap: '+esc(p.fee)):'';
+  $('#plBody').innerHTML=`<div class="lt" style="display:flex;gap:12px;align-items:center"><span class="ic" style="--c:${c.c}">${csv(p.category)}</span><div><h2 id="plT" style="margin:0">${esc(p.name)}</h2><p class="note">${esc([p.category==='comida'?(cuis(p.cuisine)||KIND[p.kind]):(p.brand&&p.brand!==p.name?p.brand:KIND[p.kind]),dtxt(d)+(ORG?' de ti':' de la glorieta')+' · '+walk(d)].filter(Boolean).join(' · '))}</p></div></div>
     <dl class="kv"><dt>Precio</dt><dd>${price}</dd>
-    <dt>Calidad</dt><dd>${p.stars?'★ '+String(p.stars).replace('.',',')+' de 5 · '+p.n_stars+' '+(p.n_stars===1?'calificación':'calificaciones'):'Sin calificaciones todavía'}</dd>
+    ${fee?`<dt>Tarifa</dt><dd>${fee}</dd>`:''}
+    <dt>Calidad</dt><dd>${p.stars?'★ '+String(p.stars).replace('.',',')+' de 5 · '+p.n_stars+' '+(p.n_stars===1?'calificación':'calificaciones')+' en Pinup':'Sin calificaciones en Pinup todavía'}<br><a class="glink" href="${gmaps(p)}" target="_blank" rel="noopener">Ver estrellas y reseñas en Google Maps</a></dd>
     ${p.discount?`<dt>Descuento</dt><dd style="color:var(--acc)">${esc(p.discount)}${p.discount_days?' · '+esc(p.discount_days):''}</dd>`:''}
     ${p.opening_hours?`<dt>Horario</dt><dd>${esc(hours(p.opening_hours))}</dd>`:''}
     ${p.address?`<dt>Dirección</dt><dd>${esc(p.address)}</dd>`:''}
     ${p.loyalty?`<dt>Tarjeta</dt><dd>Sí: ${p.stamps_needed} sellos = ${esc(p.reward||'un pedido gratis')}</dd>`:''}</dl>
+    <div><label>Comentarios de estudiantes</label><div class="coms" id="plComs"><p class="note">Cargando comentarios…</p></div></div>
     <div><label>¿Qué tal te pareció?</label><div class="stars" id="plStars">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} de 5" aria-pressed="${n<=plStars}">★</button>`).join('')}</div></div>
     <div><label for="plPrice">¿Cuánto pagaste por ${c.u==='almuerzo'?'tu almuerzo o pedido':'un '+c.u}?</label><input id="plPrice" inputmode="numeric" placeholder="${c.u==='almuerzo'?'18.000':c.u==='galón'?'16.500':'6.000'}" value="${p.my_price?Number(p.my_price).toLocaleString('es-CO'):''}"></div>
+    <div><label for="plCom">Tu comentario (opcional)</label><textarea id="plCom" maxlength="240" placeholder="¿Qué pediste? ¿Qué tal la atención, la comida y el precio?">${esc(p.my_comment||'')}</textarea><p class="note">Los demás lo ven sin tu nombre.</p></div>
     <div class="btns"><button class="acc" type="button" id="plSave">Guardar mi opinión</button><a class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Cómo llegar</a>${p.loyalty?'<button class="ghost" type="button" id="plCard">Ver mi tarjeta</button>':''}<button class="ghost" type="button" id="plClose">Cerrar</button></div>`;
   $('#plOv').classList.add('on');
+  api({action:'comments',place_id:p.id}).then(r=>{if(plCur!==p||!$('#plComs'))return;
+    $('#plComs').innerHTML=r.comments.length?r.comments.map(x=>`<div class="com">${x.stars?'<b>'+'★'.repeat(x.stars)+'</b> ':''}${esc(x.comment)}<small>${x.mine?'Tú':'Un estudiante'} · ${hace(x.at)}</small></div>`).join(''):'<p class="note">Nadie ha comentado todavía. ¡Cuenta qué tal te fue!</p>'})
+    .catch(()=>{if(plCur===p&&$('#plComs'))$('#plComs').innerHTML='<p class="note">No se pudieron cargar los comentarios.</p>'});
   $('#plStars').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;plStars=+b.dataset.n;$('#plStars').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n<=plStars))};
   $('#plClose').onclick=()=>$('#plOv').classList.remove('on');
   if($('#plCard'))$('#plCard').onclick=()=>{$('#plOv').classList.remove('on');location.hash='bolsillo'};
   $('#plSave').onclick=async()=>{
-    const pr=parseMoney($('#plPrice').value);
-    if(!plStars&&!pr){toast('Elige estrellas o escribe un precio');return}
-    try{await api({action:'review',place_id:p.id,stars:plStars||undefined,price:pr||undefined});
+    const pr=parseMoney($('#plPrice').value),cm=$('#plCom').value.trim(),cmCh=cm!==(p.my_comment||'');
+    if(!plStars&&!pr&&!cmCh){toast('Elige estrellas, escribe un precio o un comentario');return}
+    try{await api({action:'review',place_id:p.id,stars:plStars||undefined,price:pr||undefined,comment:cmCh?cm:undefined});
       $('#plOv').classList.remove('on');PL=null;await renderMap();toast('¡Gracias! Tu opinión ayuda a otros estudiantes')}
     catch(e){toast('No se pudo guardar. Revisa tu internet.')}};
 }
@@ -1204,7 +1243,10 @@ async function renderWallet(){
 $('#wList').onclick=e=>{
   const st=e.target.closest('[data-st]'),rd=e.target.closest('[data-rd]'),pm=e.target.closest('[data-pm]');
   if(st)seller(st.dataset.st,false);else if(rd)seller(rd.dataset.rd,true);
-  else if(pm){const p=WL.find(x=>x.id===pm.dataset.pm);mCat=p?p.category:'comida';$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===mCat));location.hash='mapa';setTimeout(()=>openPlace(pm.dataset.pm),400)}};
+  else if(pm){const p=WL.find(x=>x.id===pm.dataset.pm);
+    if(!MAPZ[UNI]){if(p)window.open('https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon,'_blank','noopener');return}
+    mCat=p?p.category:'comida';$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===mCat));PEND=pm.dataset.pm;
+    if(location.hash==='#mapa')drawMap();else location.hash='mapa'}};
 let stCur=null,stBuf='',stBusy=false;
 function stDots(){$('#stDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<stBuf.length))}
 function seller(id,redeem){
