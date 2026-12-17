@@ -266,12 +266,14 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
       <div class="embed" id="cEmbed" hidden>
         <b>Ábrelo en tu navegador</b>
         <p id="cEmbedT"></p>
-        <div class="cl"><code>pinup-three.vercel.app</code><button type="button" id="cCopy">Copiar link</button><button type="button" id="cChrome" hidden>Abrir en Chrome</button></div>
+        <div class="cl"><code>pinup-three.vercel.app</code><button type="button" id="cCopy">Copiar link</button><button type="button" id="cChrome" hidden>Abrir en Chrome</button><button type="button" id="cSafari" hidden>Abrir en Safari</button></div>
       </div>
       <details class="chelp"><summary>¿No puedes entrar?</summary><ul>
-        <li>Abre <b>pinup-three.vercel.app</b> en Chrome, Edge o Safari. Dentro de WhatsApp, Instagram u otras apps, Google puede bloquear el inicio de sesión.</li>
+        <li>Abre <b>pinup-three.vercel.app</b> en Chrome, Edge o Safari. Dentro de la app de Google, WhatsApp, Instagram u otras apps, Google puede bloquear el inicio de sesión.</li>
         <li>Si se queda en «Conectando…», en unos segundos aparece el botón «Entrar de nuevo».</li>
-        <li>¿Olvidaste tu PIN? En la pantalla del PIN toca «¿Olvidaste tu PIN?», vuelve a entrar con Google y eliges uno nuevo. Tus datos no se pierden.</li>
+        <li>¿Olvidaste tu PIN? En la pantalla del PIN toca «¿Olvidaste tu PIN o no eres tú?», vuelve a entrar con Google y eliges uno nuevo. Tus datos no se pierden.</li>
+        <li>Si sale el nombre de otra persona, toca ese mismo botón y, cuando Google pregunte, elige tu cuenta o «Usar otra cuenta».</li>
+        <li>Usa siempre <b>pinup-three.vercel.app</b>. Los links que terminan en <b>-viantri.vercel.app</b> piden una cuenta de Vercel.</li>
       </ul></details>
     </div>
 
@@ -560,7 +562,10 @@ const MAIN_URL='https://pinup-three.vercel.app/';
 /* Navegadores dentro de otras apps (Claude, WhatsApp, Instagram, Facebook, TikTok…): Google no deja iniciar sesión ahí. */
 const UA=navigator.userAgent||'';
 const IN_CLAUDE=/\bClaude\//.test(UA);
-const IN_APP=IN_CLAUDE||/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|LinkedInApp|MicroMessenger|Twitter|Electron\/|; wv\)/i.test(UA)||(/iPhone|iPad|iPod/.test(UA)&&!/Safari\//.test(UA));
+/* La app de Google (GSA) abre los links en su propio navegador, aunque diga «Safari». */
+const IN_GOOGLE=/\bGSA\//.test(UA);
+const IOS=/iPhone|iPad|iPod/.test(UA);
+const IN_APP=IN_CLAUDE||IN_GOOGLE||/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|LinkedInApp|MicroMessenger|Twitter|Electron\/|; wv\)/i.test(UA)||(IOS&&!/Safari\//.test(UA));
 const ANDROID=/Android/i.test(UA);
 const API='https://aniftjjorkvqqlrqbdht.supabase.co/functions/v1/pinup-api';
 const CLOUD=['https://pinup-three.vercel.app','http://localhost:5178'].includes(location.origin);
@@ -588,9 +593,17 @@ function local(){ls.set(LK,S)}
 if(!CLOUD){const r=ls.get(LK,null);if(r)S=Object.assign(blank(),r);mig(S.cfg)}
 /* Nube (Supabase vía la función pinup-api): los cambios se juntan y se envían en lote. */
 let cloud=null,akc=null,qT=null;const Q={put:new Map(),del:new Set()};
-async function api(body){
-  const t=await cloud.ak.getAccessToken();
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+/* Si el internet se cae un momento (pasa mucho con datos del celular) se reintenta 2 veces.
+   Los sellos y premios no se reintentan solos, para no marcar dos veces. */
+const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function api(body,left){
+  if(left===undefined)left=body.action==='stamp'?0:2;
+  let r;
+  try{
+    const t=await cloud.ak.getAccessToken();
+    r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  }catch(e){if(left>0&&cloud){await pause(left===2?800:2000);return api(body,left-1)}throw e}
+  if(!r.ok&&left>0&&[502,503,504,546].includes(r.status)){await pause(left===2?800:2000);return api(body,left-1)}
   if(!r.ok){const e=new Error('api '+r.status);e.status=r.status;try{e.body=await r.json()}catch(_){}throw e}return r.json()}
 function cq(ms){clearTimeout(qT);qT=setTimeout(flushQ,ms||400)}
 async function flushQ(){
@@ -961,7 +974,7 @@ async function hsh(txt,sl){
     return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
   catch(e){let h=2166136261;for(const ch of sl+txt){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
 }
-let pinMode='unlock',pinBuf='',pinFirst='',busy=false,pendSign=null,changing=false,fails=+ls.get(FK,0)||0,hiddenAt=0;
+let pinMode='unlock',pinBuf='',pinFirst='',busy=false,pendSign=null,changing=false,fails=+ls.get(FK,0)||0,hiddenAt=0,fresh=false;
 const userKey=u=>norm(u).trim();
 function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gUni','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
 function dots(){$('#dots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
@@ -970,7 +983,7 @@ function showPin(mode,err){
   const T={unlock:['Hola, '+(S.acct?S.acct.user:''),'Escribe tu PIN para entrar'],new1:['Crea tu PIN','4 números para entrar rápido a Pinup'],new2:['Repite tu PIN','Para confirmar que lo escribiste bien'],cur:['Cambiar PIN','Primero escribe tu PIN actual']}[mode];
   $('#pT').textContent=T[0];$('#pS').textContent=T[1];$('#pE').textContent=err||'';
   $('#pForgot').hidden=mode!=='unlock';$('#pCancel').hidden=!changing;
-  $('#pForgot').textContent=CLOUD?'¿Olvidaste tu PIN? Vuelve a entrar con Google o tu correo':'¿Olvidaste tu PIN? Entra con tu contraseña';
+  $('#pForgot').textContent=CLOUD?'¿Olvidaste tu PIN o no eres tú? Entra de nuevo con Google o tu correo':'¿Olvidaste tu PIN? Entra con tu contraseña';
   view('gPin');
   if(err){const p=$('#dots');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}
 }
@@ -979,7 +992,10 @@ function start(){
   if(CLOUD){
     if(!cloud){view('gCloud');return}
     if(!UNI){uniView(start);return}
-    if(!S.acct||!S.acct.pp||ls.get(RK,false)){ls.set(RK,false);fails=0;ls.set(FK,0);showPin('new1');return}
+    /* Sin PIN, o pediste uno nuevo: se crea (la marca de «PIN nuevo» se quita solo cuando ya lo creaste) */
+    if(!S.acct||!S.acct.pp||ls.get(RK,false)){fails=0;ls.set(FK,0);fresh=false;showPin('new1');return}
+    /* Acabas de entrar con Google o tu correo: no te pedimos el PIN otra vez */
+    if(fresh){fresh=false;fails=0;ls.set(FK,0);unlock();return}
     if(fails>=5){reauth();return}
     showPin('unlock');return}
   if(!S.acct){view('gSign');$('#sErr').textContent='';setTimeout(()=>$('#sUser').focus(),30);return}
@@ -1019,7 +1035,7 @@ async function pinKey(d){
         if(pendSign){const ps=salt();S.acct={id:'acct',k:'acct',user:pendSign.user,ps,ph:await hsh(pendSign.pass,ps),pn,pp,created:Date.now()};pendSign=null}
         else if(!S.acct)S.acct={id:'acct',k:'acct',user:cloudName(),pn,pp,created:Date.now()};
         else Object.assign(S.acct,{pn,pp});
-        put(S.acct);fails=0;ls.set(FK,0);pinFirst='';
+        put(S.acct);fails=0;ls.set(FK,0);ls.set(RK,false);pinFirst='';
         if(changing){closeGate();toast('PIN cambiado')}else{unlock();toast('Listo. La próxima vez entras con tu PIN')}
       }
     }
@@ -1284,11 +1300,15 @@ async function loadAK(){try{return await import(AK_LOCAL)}catch(e){return await 
 function showEmbed(){
   if(!IN_APP)return;
   $('#cEmbed').hidden=false;
-  $('#cEmbedT').textContent=IN_CLAUDE?'Estás viendo Pinup dentro de la app de Claude. Si Google no te deja entrar aquí, abre el link en Chrome, Edge o Safari:':'Estás abriendo Pinup dentro de otra app (WhatsApp, Instagram…) y ahí Google no deja iniciar sesión. Toca ⋮ o ••• y elige «Abrir en el navegador», o copia el link:';
+  $('#cEmbedT').textContent=IN_CLAUDE?'Estás viendo Pinup dentro de la app de Claude. Si Google no te deja entrar aquí, abre el link en Chrome, Edge o Safari:'
+    :IN_GOOGLE?'Estás abriendo Pinup dentro de la app de Google, y ahí Google puede bloquear el inicio de sesión. Ábrelo en '+(IOS?'Safari':'Chrome')+' o copia el link:'
+    :'Estás abriendo Pinup dentro de otra app (WhatsApp, Instagram…) y ahí Google no deja iniciar sesión. Toca ⋮ o ••• y elige «Abrir en el navegador», o copia el link:';
   $('#cChrome').hidden=!ANDROID||IN_CLAUDE;
+  $('#cSafari').hidden=!IOS||IN_CLAUDE;
 }
 $('#cCopy').onclick=async()=>{try{await navigator.clipboard.writeText(MAIN_URL);toast('Link copiado. Pégalo en Chrome, Edge o Safari.')}catch(e){toast('Copia este link: '+MAIN_URL)}};
 $('#cChrome').onclick=()=>{location.href='intent://pinup-three.vercel.app/#Intent;scheme=https;package=com.android.chrome;end'};
+$('#cSafari').onclick=()=>{location.href='x-safari-https://pinup-three.vercel.app/';setTimeout(()=>toast('Si no se abrió Safari, toca «Copiar link» y pégalo en Safari.'),1500)};
 $('#cReload').onclick=()=>location.reload();
 $('#cReset').onclick=()=>{clearSession();location.replace(location.origin+'/')};
 async function cloudInit(){
@@ -1324,7 +1344,7 @@ async function cloudInit(){
       toast('Subimos a tu cuenta los datos que tenías en este equipo')}}
   local();render();status('Guardado en tu cuenta de Pinup: lo ves igual en cualquier dispositivo.');
   $('#logout').hidden=false;
-  start();
+  fresh=!!method;start();
 }
 $('#cIn').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signIn().catch(()=>cloudMsg('No se pudo abrir el inicio de sesión. Toca Reintentar.',false,true))};
 $('#cUp').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signUp().catch(()=>cloudMsg('No se pudo abrir el registro. Toca Reintentar.',false,true))};
