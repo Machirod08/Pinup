@@ -309,7 +309,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
       <p class="gsub" id="pS"></p>
       <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <p class="gerr" id="pE" role="alert"></p>
-      <div class="pad" id="pad">
+      <div class="pad ph-no-capture" id="pad">
         <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
         <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
         <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
@@ -367,14 +367,14 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
   <h2 class="sec">¿En qué se te va la plata?</h2>
   <div class="mods" id="mods"></div>
   <div class="rhead"><h2 class="sec">Últimos movimientos</h2><a href="#movimientos">Ver todos</a></div>
-  <div id="recent"></div>
+  <div id="recent" class="ph-no-capture"></div>
 </section>
 
 <section id="movimientos">
   <h2>Movimientos del mes</h2>
   <p class="note" style="margin-bottom:12px">Toca un movimiento para cambiarle el monto, el lugar o el módulo.</p>
   <div class="filters"><div class="mods-pick" id="fil"></div><input id="q" type="search" placeholder="Buscar lugar" aria-label="Buscar lugar"></div>
-  <div id="movs"></div>
+  <div id="movs" class="ph-no-capture"></div>
 </section>
 
 <section id="fijos">
@@ -392,7 +392,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
         <button class="acc" type="submit">Apartar gasto fijo</button>
       </form>
     </div>
-    <div><h3 style="margin-bottom:10px" id="fxTitle">Este mes</h3><div id="fxList"></div></div>
+    <div><h3 style="margin-bottom:10px" id="fxTitle">Este mes</h3><div id="fxList" class="ph-no-capture"></div></div>
   </div>
 </section>
 
@@ -461,6 +461,12 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
         <div class="btns"><button class="ghost" id="chPin">Cambiar PIN</button><button class="ghost" id="lockNow">Bloquear ahora</button><button class="ghost" id="logout" hidden>Cerrar sesión</button></div>
         <p class="note">Pinup se bloquea solo cuando sales de la app por más de un minuto.</p>
       </div>
+      <div class="card f ph-no-capture" id="statsCard">
+        <h3>Ayúdanos a mejorar Pinup</h3>
+        <p>Pinup cuenta, sin saber quién eres, qué pantallas se usan y dónde se toca, para arreglar lo que más cuesta. Esta medición no incluye montos, lugares, SMS, PIN, correo ni nombre. No usa cookies y no graba tu pantalla.</p>
+        <button class="ghost" type="button" id="statsB" aria-pressed="true">Compartir mi uso anónimo: Sí</button>
+        <p class="note" id="statsN"></p>
+      </div>
       <div class="card f">
         <h3>Cómo funcionan los límites</h3>
         <p>El monto de cada módulo es su límite del mes. Lo gastado y lo apartado en gastos fijos de ese módulo cuentan contra él. A partir del 80% el módulo se pone amarillo y, si un gasto lo va a pasar, Pinup te avisa.</p>
@@ -508,7 +514,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     <p id="stP"></p>
     <div class="dots" id="stDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <p class="gerr" id="stE" role="alert"></p>
-    <div class="pad" id="stPad">
+    <div class="pad ph-no-capture" id="stPad">
       <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
       <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
       <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
@@ -519,6 +525,139 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
 </div>
 
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Deshacer</button></div>
+
+<script>
+/* Medición anónima con PostHog: qué pantallas se usan y dónde se toca, para saber qué mejorar.
+   No incluye montos, lugares, SMS, PIN, correos ni nombres. Sin cookies y sin grabar la pantalla.
+   Se apaga en Ajustes, con ?stats=off, o si el navegador pide «No rastrear». Solo mide en la dirección publicada.
+   Si falla o un bloqueador la frena, Pinup sigue igual: todo va envuelto para no romper nada. */
+(function(){
+var W=window,D=document,N=navigator,
+  TOKEN='phc_u7fq4sStbfD66xRmD6dUEJjSoQYp7FK75VqvX9g3bdrg',HOST='https://us.i.posthog.com',
+  LIB='https://us-assets.i.posthog.com/static/array.js',SK='pinup-stats',PROD='pinup-three.vercel.app',APPV='2026-12-18',
+  SEC={'#resumen':1,'#movimientos':1,'#fijos':1,'#mapa':1,'#bolsillo':1,'#ajustes':1},
+  URLISH=/^[a-z][a-z0-9+.\-]*:\/\//i,KEEP={'attr__id':1,'attr_id':1,'nth-child':1,'nth-of-type':1};
+var queue=[],ph=null,started=false,dead=false,extra={};
+function getFlag(){try{return localStorage.getItem(SK)}catch(e){return null}}
+function setFlag(v){try{if(v==null)localStorage.removeItem(SK);else localStorage.setItem(SK,v)}catch(e){}}
+/* ?stats=off apaga la medición en este dispositivo; ?stats=internal la deja y marca tus pruebas; ?stats=on la vuelve a prender */
+try{var qs=new URLSearchParams(location.search).get('stats');
+  if(qs==='off'||qs==='internal')setFlag(qs);else if(qs==='on')setFlag(null)}catch(e){}
+function noTrack(){return N.doNotTrack==='1'||W.doNotTrack==='1'||N.msDoNotTrack==='1'||N.globalPrivacyControl===true}
+function allowed(){return location.hostname===PROD&&getFlag()!=='off'&&!noTrack()}
+
+/* Antes de salir, todo lo que lleve una dirección se recorta: sin parámetros (?code=…, el texto del SMS en #cobro=…) y sin otro # que el de la pestaña. */
+function cleanUrl(s){
+  try{var u=new URL(s,location.href);
+    if(u.origin==='null')return u.protocol+'//'+u.host+u.pathname;
+    return u.origin+u.pathname+(SEC[u.hash]?u.hash:'')}
+  catch(e){return String(s).split(/[?#]/)[0]}}
+function scrubText(s){
+  return String(s).replace(/([?&#](?:code|state|access_token|id_token|refresh_token)=)[^&\s"']+/gi,'$1[x]')
+    .replace(/[\w.+\-]+@[\w\-]+(\.[\w\-]+)+/g,'[correo]').replace(/[A-Za-z0-9_\-]{28,}/g,'[…]').replace(/\d{5,}/g,'[n]')}
+function clean(o,d){
+  if(o==null||d>5)return o;
+  if(typeof o==='string')return URLISH.test(o)?cleanUrl(o):o;
+  if(Array.isArray(o))return o.map(function(x){return clean(x,d+1)});
+  if(typeof o==='object'){var r={};
+    for(var k in o){if(!Object.prototype.hasOwnProperty.call(o,k))continue;
+      var nk=URLISH.test(k)?cleanUrl(k):k,v=clean(o[k],d+1);
+      if(nk in r&&Array.isArray(r[nk])&&Array.isArray(v))r[nk]=r[nk].concat(v);else r[nk]=v}
+    return r}
+  return o}
+/* De cada elemento tocado solo se deja la etiqueta, las clases, el id y la posición; nada de textos, etiquetas de accesibilidad, enlaces ni datos. */
+function chain(s){return s.replace(/([A-Za-z_][\w\-]*)="((?:[^"\\]|\\.)*)"/g,function(m,k){return KEEP[k]?m:''})}
+function pickEl(e){var r={};if(e&&typeof e==='object')for(var k in e)if(k==='tag_name'||k==='classes'||k==='nth_child'||k==='nth_of_type'||k==='attr__id'||k==='order')r[k]=e[k];return r}
+/* Teclados de PIN (el de entrada y el de las tiendas): ahí no se mide nada. La posición de cada toque revelaría el PIN. */
+var lastPad=-1e12,lastHeat=0,PADID=/attr__id="(pad|stPad|gPin|stOv)"/;
+function padOpen(){
+  try{var g=D.getElementById('gPin'),gate=D.getElementById('gate'),s=D.getElementById('stOv');
+    return !!((g&&!g.hidden&&gate&&!gate.hidden)||(s&&s.classList.contains('on')))}
+  catch(e){return false}}
+D.addEventListener('pointerdown',function(){if(padOpen())lastPad=Date.now()},true);
+function inPad(p){
+  if(typeof p.$elements_chain==='string'&&PADID.test(p.$elements_chain))return true;
+  if(Array.isArray(p.$elements))for(var i=0;i<p.$elements.length;i++){var a=p.$elements[i]&&p.$elements[i].attr__id;if(a==='pad'||a==='stPad'||a==='gPin'||a==='stOv')return true}
+  return false}
+function beforeSend(ev){
+  try{
+    if(!ev||!allowed())return null;
+    var nm=ev.event;
+    if(nm==='$$heatmap'){
+      /* Los puntos del mapa de calor se envían juntos cada pocos segundos: si en ese lapso (más 0,7 s por el «movimiento del mouse», que se anota con retraso) se tocó un teclado de PIN, se descarta el lote completo. */
+      var now=Date.now(),drop=padOpen()||lastPad>=lastHeat-700;lastHeat=now;
+      if(drop)return null}
+    else if((nm==='$autocapture'||nm==='$rageclick'||nm==='$dead_click')&&(padOpen()||inPad(ev.properties||{})))return null;
+    var p=ev.properties=clean(ev.properties||{},0);
+    if(ev.$set)ev.$set=clean(ev.$set,0);
+    if(ev.$set_once)ev.$set_once=clean(ev.$set_once,0);
+    delete p.$el_text;
+    if(typeof p.$elements_chain==='string')p.$elements_chain=chain(p.$elements_chain);
+    if(Array.isArray(p.$elements))p.$elements=p.$elements.map(pickEl);
+    var xl=p.$exception_list;
+    if(Array.isArray(xl))for(var i=0;i<xl.length;i++)if(xl[i]&&typeof xl[i].value==='string')xl[i].value=scrubText(xl[i].value).slice(0,160);
+    if(typeof p.$exception_message==='string')p.$exception_message=scrubText(p.$exception_message).slice(0,160);
+    /* Para que «Páginas» de PostHog muestre las pestañas (/mapa, /bolsillo…) aunque todas vivan en la misma dirección */
+    if((ev.event==='$pageview'||ev.event==='$pageleave')&&p.screen)p.$pathname='/'+p.screen;
+    return ev}
+  catch(e){return null}}
+
+function send(it){try{var pr=it.p;pr.$current_url=it.u;ph.capture(it.n,pr,{timestamp:new Date(it.t)})}catch(e){}}
+function fail(){dead=true;queue.length=0}
+function init(){
+  var P=W.posthog;
+  if(!P||typeof P.init!=='function'){fail();return}
+  P.init(TOKEN,{
+    api_host:HOST,defaults:'2026-08-30',
+    person_profiles:'identified_only',persistence:'localStorage',respect_dnt:true,
+    disable_capture_url_hashes:false, /* el # de cada pestaña (#mapa…) separa los mapas de calor; antes de salir se recorta todo # que no sea de una pestaña */
+    capture_pageview:false,capture_pageleave:true,
+    autocapture:{dom_event_allowlist:['click'],capture_copied_text:false},
+    mask_all_text:true,
+    capture_heatmaps:true,capture_dead_clicks:true,capture_exceptions:true,
+    capture_performance:{web_vitals:true,network_timing:false},
+    disable_session_recording:true,disable_surveys:true,
+    before_send:beforeSend,
+    loaded:function(p){
+      ph=p;
+      try{
+        var r={app_version:APPV,app_platform:W.Android?'android_app':'web',
+          display_mode:((W.matchMedia&&W.matchMedia('(display-mode: standalone)').matches)||N.standalone)?'standalone':'browser'};
+        if(getFlag()==='internal')r.internal_user=true;
+        for(var k in extra)if(k!=='screen')r[k]=extra[k];
+        p.register(r);
+        if(extra.screen&&p.register_for_session)p.register_for_session({screen:extra.screen})}
+      catch(e){}
+      var q=queue.splice(0);for(var i=0;i<q.length;i++)send(q[i])}
+  })}
+function boot(){
+  if(started||dead||!allowed())return;started=true;
+  try{var s=D.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src=LIB;
+    s.onload=function(){try{init()}catch(e){fail()}};s.onerror=fail;
+    (D.head||D.documentElement).appendChild(s)}
+  catch(e){fail()}}
+
+function track(n,p){
+  try{
+    if(dead||!allowed())return;
+    if(!started)boot();
+    var pr={screen:extra.screen};if(p)for(var k in p)pr[k]=p[k];
+    var it={n:n,p:pr,t:Date.now(),u:location.href};
+    if(ph)send(it);else{queue.push(it);if(queue.length>80)queue.shift()}}
+  catch(e){}}
+function screen(name){
+  try{extra.screen=name;if(ph&&ph.register_for_session)ph.register_for_session({screen:name});track('$pageview',{screen:name})}catch(e){}}
+function set(o){
+  try{for(var k in o)extra[k]=o[k];
+    if(ph){var r={};for(var k2 in o)if(k2!=='screen')r[k2]=o[k2];ph.register(r)}}
+  catch(e){}}
+function enable(on){
+  try{if(on){setFlag(null);if(!started)boot()}else{setFlag('off');queue.length=0}}catch(e){}}
+
+W.pinupStats={track:track,screen:screen,set:set,enable:enable,isOn:function(){return getFlag()!=='off'},dnt:noTrack};
+boot();
+})();
+</script>
 
 <script>
 if(/\.vercel\.app$/i.test(location.hostname)&&location.hostname!=='pinup-three.vercel.app')location.replace('https://pinup-three.vercel.app/'+location.hash);
@@ -582,6 +721,25 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const parseMoney=s=>{s=String(s).replace(/[^\d.,]/g,'');if(!s)return 0;const lp=Math.max(s.lastIndexOf('.'),s.lastIndexOf(','));if(lp<0)return +s;const dec=s.length-lp-1;if(dec===3)return +s.replace(/[.,]/g,'');return Math.round(+(s.slice(0,lp).replace(/[.,]/g,'')+'.'+s.slice(lp+1)))};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---------- medición anónima (el bloque de PostHog de arriba): nunca debe romper la app ---------- */
+const track=(n,p)=>{try{window.pinupStats&&window.pinupStats.track(n,p)}catch(e){}};
+const tset=p=>{try{window.pinupStats&&window.pinupStats.set(p)}catch(e){}};
+/* Pantalla actual: una de la entrada (login, universidad, PIN) o la pestaña abierta. Solo se avisa cuando cambia. */
+let lastScr='';
+function scrNow(){
+  if(!$('#gate').hidden){
+    if(!$('#gCloud').hidden)return 'entrada';
+    if(!$('#gUni').hidden)return 'universidad';
+    if(!$('#gPin').hidden)return pinMode==='unlock'?'pin':pinMode==='cur'?'cambiar_pin':'crear_pin';
+    if(!$('#gSign').hidden)return 'registro_local';
+    if(!$('#gLogin').hidden)return 'clave_local';
+    return '';
+  }
+  const h=location.hash.slice(1);
+  return VIEWS.includes(h)?h:h==='sms'?'ajustes':'resumen';
+}
+function syncScreen(){try{const s=scrNow();if(s&&s!==lastScr){lastScr=s;window.pinupStats&&window.pinupStats.screen(s)}}catch(e){}}
+tset({in_app_browser:IN_APP});
 
 const blank=()=>({cfg:null,g:[],f:[],i:[],map:{},ign:[],sync:0,acct:null});
 let S=blank();
@@ -602,9 +760,9 @@ async function api(body,left){
   try{
     const t=await cloud.ak.getAccessToken();
     r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
-  }catch(e){if(left>0&&cloud){await pause(left===2?800:2000);return api(body,left-1)}throw e}
+  }catch(e){if(left>0&&cloud){await pause(left===2?800:2000);return api(body,left-1)}track('api_error',{action:body.action,status:0});throw e}
   if(!r.ok&&left>0&&[502,503,504,546].includes(r.status)){await pause(left===2?800:2000);return api(body,left-1)}
-  if(!r.ok){const e=new Error('api '+r.status);e.status=r.status;try{e.body=await r.json()}catch(_){}throw e}return r.json()}
+  if(!r.ok){if(r.status>=500||r.status===401)track('api_error',{action:body.action,status:r.status});const e=new Error('api '+r.status);e.status=r.status;try{e.body=await r.json()}catch(_){}throw e}return r.json()}
 function cq(ms){clearTimeout(qT);qT=setTimeout(flushQ,ms||400)}
 async function flushQ(){
   if(!cloud||!(Q.put.size||Q.del.size))return;
@@ -748,7 +906,7 @@ function renderSteps(){
   if(n===st.length||ls.get(HK,false)){$('#steps').innerHTML='';return}
   $('#steps').innerHTML=`<div class="todo"><h2>Primeros pasos</h2><p>Llevas ${n} de ${st.length}. Con esto Pinup ya puede cuidar tu mesada.</p><ol>${st.map(s=>`<li class="${s.d?'d':''}"><span class="ck">${s.d?'✓':''}</span><span>${s.t}</span>${s.d?'':`<button type="button" data-go="${s.go}">${s.b}</button>`}</li>`).join('')}</ol><button class="link" type="button" data-go="hide">Ocultar esta lista</button></div>`;
 }
-$('#steps').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+$('#steps').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;track('steps_click',{step:g});
   if(g==='hide'){ls.set(HK,true);renderSteps()}else goBank(g)};
 function goBank(g){if(g==='bank'){location.hash='ajustes';setTimeout(()=>$('#bank').scrollIntoView({behavior:'smooth',block:'start'}),50)}else location.hash=g}
 function renderMovs(){
@@ -768,7 +926,7 @@ function del(id){
   const it=arr.splice(i,1)[0];lastDel=it;
   if(it.src){S.ign.push(it.src);saveMap()}
   if(it.fid){const f=S.f.find(x=>x.id===it.fid);if(f){f.paid=(f.paid||[]).filter(m=>m!==it.date.slice(0,7));put(f)}}
-  rm(it.id);closeAdd();render();toast(it.k==='i'?'Ingreso borrado':'Gasto borrado',true)}
+  track('entry_deleted',{kind:it.k==='i'?'income':'expense'});rm(it.id);closeAdd();render();toast(it.k==='i'?'Ingreso borrado':'Gasto borrado',true)}
 
 function renderFx(){
   $('#fxTitle').textContent='Estado en '+new Date(mk+'-15T12:00').toLocaleDateString('es-CO',{month:'long'});
@@ -781,16 +939,16 @@ function renderFx(){
 picker($('#fxMod'),'transporte');
 $('#fxForm').onsubmit=async e=>{e.preventDefault();
   const amt=parseMoney($('#fxAmt').value),mod=$('#fxMod').dataset.v;if(!amt)return;
-  const w=overText([{mod,amt}],thisMk());if(w&&!await ask('Al apartar este gasto fijo:<br><br>'+w,{yes:'Apartar igual'}))return;
+  const w=overText([{mod,amt}],thisMk());if(w){track('limit_warning_shown',{flow:'fixed',module:mod});const go=await ask('Al apartar este gasto fijo:<br><br>'+w,{yes:'Apartar igual'});track('limit_warning_choice',{flow:'fixed',choice:go?'continue':'cancel'});if(!go)return}
   const f={id:uid('f'),k:'f',name:$('#fxName').value.trim(),amt,mod,day:Math.min(31,Math.max(1,+$('#fxDay').value||1)),paid:[]};
-  S.f.push(f);put(f);e.target.reset();$('#fxDay').value=5;render();toast('Gasto fijo apartado cada mes')};
+  S.f.push(f);put(f);track('fixed_added',{module:mod});e.target.reset();$('#fxDay').value=5;render();toast('Gasto fijo apartado cada mes')};
 $('#fxList').onclick=e=>{
   const p=e.target.closest('[data-pay]'),d=e.target.closest('[data-fdel]');
   if(p){const f=S.f.find(x=>x.id===p.dataset.pay);if(!f)return;f.paid=[...(f.paid||[]),mk];put(f);
     const dim=new Date(+mk.slice(0,4),+mk.slice(5),0).getDate();
     const g={id:uid('g'),k:'g',amt:f.amt,place:f.name,mod:f.mod,date:mk+'-'+p2(Math.min(f.day,dim)),via:'fijo',fid:f.id,ts:Date.now()};
-    S.g.push(g);put(g);render();toast(f.name+' pagado')}
-  if(d){const i=S.f.findIndex(x=>x.id===d.dataset.fdel);if(i>=0){const f=S.f.splice(i,1)[0];rm(f.id);render();toast('Gasto fijo quitado')}}
+    S.g.push(g);put(g);track('fixed_paid',{module:f.mod});render();toast(f.name+' pagado')}
+  if(d){const i=S.f.findIndex(x=>x.id===d.dataset.fdel);if(i>=0){const f=S.f.splice(i,1)[0];rm(f.id);track('fixed_removed');render();toast('Gasto fijo quitado')}}
 };
 
 function renderCfg(){
@@ -815,13 +973,13 @@ $('#pcts').oninput=sumUpd;$('#mes').oninput=sumUpd;
 for(const el of ['#pcts','#mes'])$(el).addEventListener('focusout',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.value.trim())t.value=parseMoney(t.value).toLocaleString('es-CO')});
 $('#saveCfg').onclick=()=>{
   const mes=parseMoney($('#mes').value);let s=0;const amt={};for(const m of M){amt[m.id]=parseMoney($('#n_'+m.id).value);s+=amt[m.id]}
-  if(!mes){toast('Escribe cuánto es tu mesada');$('#mes').focus();return}
-  if(s>mes){toast('Los montos suman más que tu mesada');return}
-  S.cfg={id:'cfg',k:'cfg',mesada:mes,amt};saveCfg();render();toast('Reparto guardado');location.hash='resumen'};
+  if(!mes){track('mesada_error',{reason:'no_mesada'});toast('Escribe cuánto es tu mesada');$('#mes').focus();return}
+  if(s>mes){track('mesada_error',{reason:'over_mesada'});toast('Los montos suman más que tu mesada');return}
+  track('mesada_saved',{first:!S.cfg});S.cfg={id:'cfg',k:'cfg',mesada:mes,amt};saveCfg();render();toast('Reparto guardado');location.hash='resumen'};
 
 $('#wipe').onclick=async()=>{
   if(!await ask('Esto borra tu cuenta, tu PIN, tu mesada, todos tus movimientos y gastos fijos. No se puede deshacer.',{t:'Borrar todo',yes:'Sí, borrar todo'}))return;
-  const ids=['cfg','map','acct'].concat(S.g.map(x=>x.id),S.f.map(x=>x.id),S.i.map(x=>x.id));
+  track('account_delete_confirmed');const ids=['cfg','map','acct'].concat(S.g.map(x=>x.id),S.f.map(x=>x.id),S.i.map(x=>x.id));
   if(cloud){try{Q.put.clear();Q.del.clear();await api({action:'wipe'})}catch(e){toast('No se pudo borrar: revisa tu internet');return}
     S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();cloud.ak.signOut({returnTo:location.origin+'/'});return}
   S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();for(const i of ids)await rm(i);locked=true;start();toast('Datos borrados')};
@@ -834,7 +992,7 @@ function setKind(k){aK=k;$('#aKind').querySelectorAll('button').forEach(b=>b.set
   $('#aModW').hidden=k==='i';$('#aPlaceL').textContent=k==='i'?'¿De quién o de dónde?':'¿Dónde lo gastaste?';$('#aPlace').placeholder=k==='i'?'Mamá, trabajo, beca':'Cafetería de la U';hint()}
 $('#aKind').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)};
 function openAdd(g){
-  $('#addForm').reset();g=g&&g.id?g:null;editId=g?g.id:null;delete $('#aMod').dataset.touched;
+  $('#addForm').reset();g=g&&g.id?g:null;editId=g?g.id:null;delete $('#aMod').dataset.touched;if(!g)track('add_opened');
   const k=g?(g.k==='i'?'i':'g'):'g';
   $('#aKind').hidden=!!g;
   $('#addT').textContent=g?(k==='i'?'Editar ingreso':'Editar gasto'):'Agregar';
@@ -849,23 +1007,23 @@ function hint(){if(aK==='i'){$('#aHint').textContent='Este dinero se suma a tu d
   const mod=$('#aMod').dataset.v,x=calc(($('#aDate').value||today()).slice(0,7)).r[mod];$('#aHint').textContent=`En ${MM[mod].n} te quedan ${fmt(x.lim-x.used)} este mes.`}
 $('#aPlace').oninput=()=>{if(aK==='i')return;const g=guess($('#aPlace').value);if($('#aPlace').value.length>2&&g!==$('#aMod').dataset.v&&!$('#aMod').dataset.touched){picker($('#aMod'),g,m=>{$('#aMod').dataset.touched=1;hint()});hint()}};
 $('#aDate').onchange=hint;
-$('#fab').onclick=()=>openAdd();$('#aCancel').onclick=closeAdd;
-$('#addOv').onclick=e=>{if(e.target.id==='addOv')closeAdd()};
+$('#fab').onclick=()=>openAdd();$('#aCancel').onclick=()=>{track('add_cancelled',{how:'button'});closeAdd()};
+$('#addOv').onclick=e=>{if(e.target.id==='addOv'){track('add_cancelled',{how:'outside'});closeAdd()}};
 $('#addForm').onsubmit=async e=>{e.preventDefault();
   const amt=parseMoney($('#aAmt').value),mod=$('#aMod').dataset.v,date=$('#aDate').value,place=$('#aPlace').value.trim();
-  if(!amt){toast('Escribe el monto');return}
+  if(!amt){track('add_error',{reason:'no_amount'});toast('Escribe el monto');return}
   const old=editId&&S.g.concat(S.i).find(x=>x.id===editId);
   if(aK==='i'){
     if(old)Object.assign(old,{amt,place,date});else{const x={id:uid('i'),k:'i',amt,place,date,via:'manual',ts:Date.now()};S.i.push(x)}
-    put(old||S.i[S.i.length-1]);editId=null;closeAdd();render();toast(`Sumaste ${fmt(amt)} a tu dinero disponible`);return}
+    track(old?'entry_edited':'income_added',{kind:'income'});put(old||S.i[S.i.length-1]);editId=null;closeAdd();render();toast(`Sumaste ${fmt(amt)} a tu dinero disponible`);return}
   let w;
   if(old){const i=S.g.indexOf(old);S.g.splice(i,1);w=overText([{mod,amt}],date.slice(0,7));S.g.splice(i,0,old)}
   else w=overText([{mod,amt}],date.slice(0,7));
-  if(w&&!await ask(w))return;
+  if(w){track('limit_warning_shown',{flow:'expense',module:mod});const go=await ask(w);track('limit_warning_choice',{flow:'expense',choice:go?'continue':'cancel'});if(!go)return}
   learn(place,mod);
   if(old){Object.assign(old,{amt,place,mod,date,via:$('#aViaW').hidden?old.via:$('#aVia').value});put(old)}
   else{const g={id:uid('g'),k:'g',amt,place,mod,date,via:$('#aVia').value,ts:Date.now()};S.g.push(g);put(g)}
-  editId=null;delete $('#aMod').dataset.touched;closeAdd();render();
+  track(old?'entry_edited':'expense_added',{kind:'expense',module:mod,via:$('#aViaW').hidden?'':$('#aVia').value});editId=null;delete $('#aMod').dataset.touched;closeAdd();render();
   const n=nearText([{mod}],date.slice(0,7));toast(n?'Guardado. Ojo: '+n:'Gasto guardado en '+MM[mod].n)};
 
 /* ---------- SMS del banco: se leen solos ---------- */
@@ -900,10 +1058,10 @@ function ingest(L,o={}){
   const w=Object.keys(byM).map(m=>overText(byM[m],m)).filter(Boolean).join('<br><br>');
   for(const r of rows){const x={id:uid(r.k),k:r.k,amt:r.amt,place:r.place,date:r.date,via:'sms',src:r.s,ts:Date.now()};if(r.k==='g'){x.mod=r.mod;S.g.push(x)}else S.i.push(x);put(x)}
   render();
-  const r0=rows[0];
+  track('sms_ingested',{n:rows.length,income:inc.length,demo:!!o.loud});const r0=rows[0];
   toast(rows.length>1?`Llegaron ${rows.length} movimientos de tu banco${inc.length?` (${inc.length} ${inc.length===1?'ingreso':'ingresos'})`:''}`:
     r0.k==='i'?`Recibiste ${fmt(r0.amt)}: tu dinero disponible sube`:`Cobro de ${fmt(r0.amt)} en ${r0.place} guardado en ${MM[r0.mod].n}`);
-  if(w)ask('Llegaron cobros nuevos de tu banco:<br><br>'+w,{t:'Te pasaste del límite',yes:'Entendido',info:1});
+  if(w){track('limit_warning_shown',{flow:'sms'});ask('Llegaron cobros nuevos de tu banco:<br><br>'+w,{t:'Te pasaste del límite',yes:'Entendido',info:1})}
   return rows.length;
 }
 function flushPend(){if(!pend.length)return;const L=pend;pend=[];ls.set(PK,[]);ingest(L)}
@@ -924,7 +1082,7 @@ function fromUrl(){
   let t=null;const h=location.hash;
   if(h.startsWith('#cobro='))t=h.slice(7);
   else{try{const q=new URLSearchParams(location.search).get('cobro');if(q)t=encodeURIComponent(q)}catch(e){}}
-  if(t==null)return false;
+  if(t==null)return false;track('sms_shortcut_opened');
   let body=t;try{body=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){}
   try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}
   ingest([{body,ts:Date.now()}]);
@@ -976,7 +1134,7 @@ async function hsh(txt,sl){
 }
 let pinMode='unlock',pinBuf='',pinFirst='',busy=false,pendSign=null,changing=false,fails=+ls.get(FK,0)||0,hiddenAt=0,fresh=false;
 const userKey=u=>norm(u).trim();
-function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gUni','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v}
+function view(v){document.body.classList.add('locked');$('#gate').hidden=false;for(const id of ['gCloud','gUni','gSign','gLogin','gPin'])$('#'+id).hidden=id!==v;syncScreen()}
 function dots(){$('#dots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
 function showPin(mode,err){
   pinMode=mode;pinBuf='';dots();
@@ -1010,7 +1168,7 @@ function unlock(){
   route();render();flushPend();natSync();
   if(location.hash==='#mapa')renderMap();if(location.hash==='#bolsillo')renderWallet();
 }
-function closeGate(){changing=false;$('#gate').hidden=true;document.body.classList.remove('locked')}
+function closeGate(){changing=false;$('#gate').hidden=true;document.body.classList.remove('locked');syncScreen()}
 function lock(){if(!S.acct)return;locked=true;closeAdd();showPin('unlock')}
 const chkPin=async v=>!!S.acct&&await hsh(v,S.acct.pn)===S.acct.pp;
 async function pinKey(d){
@@ -1021,8 +1179,8 @@ async function pinKey(d){
   const v=pinBuf;busy=true;await new Promise(r=>setTimeout(r,140));
   try{
     if(pinMode==='unlock'){
-      if(await chkPin(v)){fails=0;ls.set(FK,0);unlock()}
-      else{fails++;ls.set(FK,fails);if(fails>=5)(CLOUD?reauth():loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.'));else showPin('unlock',`PIN incorrecto. Te quedan ${5-fails} ${5-fails===1?'intento':'intentos'}.`)}
+      if(await chkPin(v)){fails=0;ls.set(FK,0);track('pin_unlocked');unlock()}
+      else{fails++;ls.set(FK,fails);track('pin_failed',{fails});if(fails>=5)(CLOUD?reauth():loginView('Fallaste el PIN 5 veces. Entra con tu usuario y contraseña.'));else showPin('unlock',`PIN incorrecto. Te quedan ${5-fails} ${5-fails===1?'intento':'intentos'}.`)}
     }else if(pinMode==='cur'){
       if(await chkPin(v))showPin('new1');else showPin('cur','Ese no es tu PIN actual')
     }else if(pinMode==='new1'){
@@ -1035,14 +1193,14 @@ async function pinKey(d){
         if(pendSign){const ps=salt();S.acct={id:'acct',k:'acct',user:pendSign.user,ps,ph:await hsh(pendSign.pass,ps),pn,pp,created:Date.now()};pendSign=null}
         else if(!S.acct)S.acct={id:'acct',k:'acct',user:cloudName(),pn,pp,created:Date.now()};
         else Object.assign(S.acct,{pn,pp});
-        put(S.acct);fails=0;ls.set(FK,0);ls.set(RK,false);pinFirst='';
+        put(S.acct);fails=0;ls.set(FK,0);ls.set(RK,false);pinFirst='';track('pin_created',{changed:!!changing});
         if(changing){closeGate();toast('PIN cambiado')}else{unlock();toast('Listo. La próxima vez entras con tu PIN')}
       }
     }
   }finally{busy=false}
 }
 $('#pad').onclick=e=>{const b=e.target.closest('[data-d]');if(b)pinKey(b.dataset.d)};
-$('#pForgot').onclick=()=>CLOUD?reauth():loginView();
+$('#pForgot').onclick=()=>{track('pin_forgot');CLOUD?reauth():loginView()};
 $('#pCancel').onclick=()=>{pinFirst='';closeGate()};
 $('#lBack').onclick=()=>showPin('unlock');
 $('#gSign').onsubmit=e=>{e.preventDefault();
@@ -1057,7 +1215,17 @@ $('#gLogin').onsubmit=async e=>{e.preventDefault();
   if(!ok){$('#lErr').textContent='Usuario o contraseña incorrectos.';return}
   fails=0;ls.set(FK,0);changing=false;showPin('new1');$('#pE').textContent='Entraste. Ahora elige un PIN nuevo.'};
 $('#lockB').onclick=lock;$('#lockNow').onclick=lock;
-$('#chPin').onclick=()=>{changing=true;showPin('cur')};
+$('#chPin').onclick=()=>{track('pin_change_clicked');changing=true;showPin('cur')};
+/* Interruptor de la medición anónima (Ajustes) */
+function statsUi(){
+  const P=window.pinupStats;
+  if(!P){$('#statsCard').hidden=true;return}
+  const dnt=P.dnt(),on=P.isOn()&&!dnt;
+  $('#statsB').textContent='Compartir mi uso anónimo: '+(on?'Sí':'No');$('#statsB').setAttribute('aria-pressed',on);$('#statsB').disabled=dnt;
+  $('#statsN').textContent=dnt?'Tu navegador pide «No rastrear» y Pinup lo respeta: no mide nada.':on?'Lo puedes apagar cuando quieras.':'Apagado: Pinup no mide nada en este dispositivo.';
+}
+$('#statsB').onclick=()=>{const P=window.pinupStats;if(!P)return;const on=!P.isOn();P.enable(on);statsUi();toast(on?'Gracias por ayudarnos a mejorar Pinup':'Listo: Pinup ya no mide nada en este dispositivo')};
+statsUi();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(!locked&&hiddenAt&&Date.now()-hiddenAt>60000)lock()});
 document.addEventListener('keydown',e=>{
   if($('#stOv').classList.contains('on')){if(/^\d$/.test(e.key))stKey(e.key);else if(e.key==='Backspace')stKey('del');else if(e.key==='Escape')stClose();return}
@@ -1073,7 +1241,7 @@ function route(){fromUrl();
   for(const id of VIEWS)$('#'+id).classList.toggle('on',id===v);
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   $('#fab').hidden=v==='ajustes'||v==='mapa'||v==='bolsillo';
-  if(!locked){if(v==='mapa')renderMap();if(v==='bolsillo')renderWallet()}}
+  if(!locked){if(v==='mapa')renderMap();if(v==='bolsillo')renderWallet()}syncScreen()}
 addEventListener('hashchange',route);
 /* ---------- universidad, mapa de la zona y bolsillo ---------- */
 const UK='pinup-uni';
@@ -1091,8 +1259,8 @@ function uniView(next,cancel){
   view('gUni');$('#uniCancel').hidden=!cancel;$('#uniCancel').onclick=cancel||null;
   $('#uniList').innerHTML=Object.entries(UNIS).map(([k,u])=>`<button type="button" class="uni" style="--c:${u.c}" data-u="${k}" aria-pressed="${k===UNI}"><b>${u.n}</b><small>${u.z}</small></button>`).join('');
   $('#uniList').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;setUni(b.dataset.u);next()}}
-function setUni(k){if(!UNIS[k])return;UNI=k;ls.set(UK,k);PL=null;PLz=null;WL=null;if(cloud)api({action:'uni',university:k}).catch(()=>{});renderUni()}
-function changeUni(){if(locked)return;uniView(()=>{closeGate();renderUni();route();toast('Listo: ahora ves la zona de '+UNIS[UNI].n)},closeGate)}
+function setUni(k){if(!UNIS[k])return;UNI=k;ls.set(UK,k);track('university_selected',{university:k});tset({university:k});PL=null;PLz=null;WL=null;if(cloud)api({action:'uni',university:k}).catch(()=>{});renderUni()}
+function changeUni(){if(locked)return;track('university_change_clicked');uniView(()=>{closeGate();renderUni();route();toast('Listo: ahora ves la zona de '+UNIS[UNI].n)},closeGate)}
 $('#zChange').onclick=changeUni;$('#uChange').onclick=changeUni;$('#hUni').onclick=()=>{location.hash='mapa'};
 function renderUni(){
   const u=UNIS[UNI];
@@ -1103,7 +1271,7 @@ function renderUni(){
   $('#uUni').textContent=u?u.f:'Sin elegir';
   $('#zName').textContent=u?u.n:'';$('#zSub').textContent=u?(MAPZ[UNI]?u.z+' · 1,5 km alrededor de '+MAPZ[UNI].n:u.z+' · mapa pendiente para pronta habilitación'):'';
 }
-$('#quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;if(b.dataset.q==='add')openAdd();else location.hash=b.dataset.q};
+$('#quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;track('quick_action',{action:b.dataset.q});if(b.dataset.q==='add')openAdd();else location.hash=b.dataset.q};
 
 const CAT={comida:{n:'Comida',c:'#ff6a1a',u:'almuerzo',ic:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v6M7 7h4M17 3c-2 2-2 6 0 8v10"/>'},
   gasolina:{n:'Gasolina',c:'#1e90ff',u:'galón',ic:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h5"/>'},
@@ -1137,29 +1305,29 @@ function leaflet(){
   leafP=loadLeaflet('/vendor/leaflet/').catch(()=>loadLeaflet(LF,['sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=','sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='])).catch(e=>{leafP=null;throw e});
   return leafP}
 $('#mCat').innerHTML=Object.entries(CAT).map(([k,c])=>`<button type="button" style="--c:${c.c}" data-c="${k}" aria-pressed="${k===mCat}">${csv(k)}${c.n}</button>`).join('');
-$('#mCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;mCat=b.dataset.c;$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
-$('#mSort').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;mSort=b.dataset.s;$('#mSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
-$('#mDisc').onclick=()=>{mDisc=!mDisc;$('#mDisc').setAttribute('aria-pressed',mDisc);drawMap()};
-$('#mLoy').onclick=()=>{mLoy=!mLoy;$('#mLoy').setAttribute('aria-pressed',mLoy);drawMap()};
+$('#mCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;mCat=b.dataset.c;track('map_category',{category:mCat});$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
+$('#mSort').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;mSort=b.dataset.s;track('map_sort',{sort:mSort});$('#mSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()};
+$('#mDisc').onclick=()=>{mDisc=!mDisc;track('map_filter',{filter:'discount',on:mDisc});$('#mDisc').setAttribute('aria-pressed',mDisc);drawMap()};
+$('#mLoy').onclick=()=>{mLoy=!mLoy;track('map_filter',{filter:'loyalty',on:mLoy});$('#mLoy').setAttribute('aria-pressed',mLoy);drawMap()};
 $('#mGeo').onclick=()=>{
   if(ORG){ORG=null;$('#mGeo').setAttribute('aria-pressed',false);drawMap();return}
-  if(!navigator.geolocation){toast('Tu navegador no comparte la ubicación');return}
+  if(!navigator.geolocation){track('map_geo',{result:'unsupported'});toast('Tu navegador no comparte la ubicación');return}
   $('#mGeo').textContent='Buscando…';
-  navigator.geolocation.getCurrentPosition(p=>{ORG=[p.coords.latitude,p.coords.longitude];$('#mGeo').textContent='Desde donde estoy';$('#mGeo').setAttribute('aria-pressed',true);drawMap()},
-    ()=>{$('#mGeo').textContent='Desde donde estoy';toast('No se pudo usar tu ubicación. Medimos desde la glorieta de la universidad.')},{enableHighAccuracy:true,timeout:10000})};
+  navigator.geolocation.getCurrentPosition(p=>{ORG=[p.coords.latitude,p.coords.longitude];track('map_geo',{result:'ok'});$('#mGeo').textContent='Desde donde estoy';$('#mGeo').setAttribute('aria-pressed',true);drawMap()},
+    ()=>{track('map_geo',{result:'denied'});$('#mGeo').textContent='Desde donde estoy';toast('No se pudo usar tu ubicación. Medimos desde la glorieta de la universidad.')},{enableHighAccuracy:true,timeout:10000})};
 function offMap(msg){$('#mOn').hidden=true;$('#mOff').hidden=false;$('#mOff').innerHTML=msg}
 async function renderMap(){
   renderUni();
   if(!cloud){offMap('El mapa de tu zona funciona en <b>pinup-three.vercel.app</b> con tu cuenta de Google o correo.');return}
   if(!UNI){offMap('Elige tu universidad para ver tu zona. <br><br><button class="acc" type="button" onclick="document.getElementById(\'zChange\').click()">Elegir universidad</button>');return}
-  if(!MAPZ[UNI]){offMap(`<div class="soon"><b>🚧 Pendiente para pronta habilitación</b><p>El mapa con precios, cercanía y calidad de la zona de la ${esc(UNIS[UNI].f)} queda pendiente para pronta habilitación.</p><p>Por ahora está disponible para la Universidad de los Andes.</p></div>`);return}
+  if(!MAPZ[UNI]){track('map_zone_pending',{university:UNI});offMap(`<div class="soon"><b>🚧 Pendiente para pronta habilitación</b><p>El mapa con precios, cercanía y calidad de la zona de la ${esc(UNIS[UNI].f)} queda pendiente para pronta habilitación.</p><p>Por ahora está disponible para la Universidad de los Andes.</p></div>`);return}
   $('#mOff').hidden=true;$('#mOn').hidden=false;
   if(!PL||PLz!==UNI){
     if(mapBusy)return;mapBusy=true;$('#mCount').textContent='Cargando los lugares de tu zona…';
     try{const r=await api({action:'places',zone:UNI}),z=MAPZ[UNI];
       /* Solo lo que está a 1,5 km o menos de la glorieta. q = calidad con más peso a los lugares con más opiniones. */
       PL=r.places.map(p=>({...p,_r:far(z.ll,[p.lat,p.lon]),q:p.stars?(2*3.5+p.n_stars*p.stars)/(2+p.n_stars):null})).filter(p=>p._r<=z.r);PLz=UNI}
-    catch(e){$('#mCount').textContent='No se pudieron cargar los lugares. Revisa tu internet.';return}
+    catch(e){track('map_load_failed');$('#mCount').textContent='No se pudieron cargar los lugares. Revisa tu internet.';return}
     finally{mapBusy=false}}
   drawMap();
 }
@@ -1185,7 +1353,7 @@ async function drawMap(){
   const what=mCat==='comida'?(n===1?'lugar para comer':'lugares para comer'):mCat==='gasolina'?(n===1?'estación de gasolina':'estaciones de gasolina'):(n===1?'parqueadero':'parqueaderos');
   $('#mCount').textContent=n?`${n} ${what} a menos de 1,5 km de ${z.n}${ORG?' · distancias desde donde estás':''}${mSort==='price'?' · los que no tienen precio van al final':mSort==='best'?' · los que no tienen calificación van al final':''}`:'';
   $('#mNote').style.setProperty('--c',c.c);$('#mNote').innerHTML=NOTE[mCat];
-  LST=L;mMax=60;listMap();
+  LST=L;mMax=60;listMap();if(!n)track('map_no_results',{category:mCat,discount:mDisc,loyalty:mLoy});
   if(PEND){const id=PEND;PEND=null;openPlace(id)}
   try{await leaflet()}catch(e){$('#map').innerHTML='<div class="empty">No se pudo cargar el mapa. La lista de abajo sigue funcionando.</div>';return}
   const u=UNIS[UNI];
@@ -1205,7 +1373,7 @@ async function drawMap(){
 $('#mList').onclick=e=>{if(e.target.closest('#mMore')){mMax+=60;listMap();return}const b=e.target.closest('[data-p]');if(b)openPlace(b.dataset.p)};
 let plCur=null,plStars=0;
 function openPlace(id){
-  const p=(PL||[]).find(x=>x.id===id);if(!p)return;plCur=p;plStars=p.my_stars||0;
+  const p=(PL||[]).find(x=>x.id===id);if(!p)return;plCur=p;plStars=p.my_stars||0;track('place_opened',{category:p.category,position:Math.max(0,LST.findIndex(x=>x.id===id)+1),sort:mSort,has_price:!!(p.price||p.price_ref),has_stars:!!p.stars,has_discount:!!p.discount,has_loyalty:!!p.loyalty});
   const c=CAT[p.category],d=ORG?far(ORG,[p.lat,p.lon]):p._r;
   const price=p.price_ref?`${fmt(p.price_ref)} por ${c.u} · ${p.price_note?esc(p.price_note):'precio de referencia'}`:p.price?`${fmt(p.price)} por ${c.u} · según ${p.n_prices} ${p.n_prices===1?'estudiante':'estudiantes'}`:p.category==='parqueadero'?'Nadie ha reportado el precio todavía. Tope legal: $230 por minuto en carro y $161 en moto.':'Nadie ha reportado el precio todavía. ¡Sé el primero!';
   const fee=p.category==='parqueadero'&&p.fee&&p.fee!=='yes'?(p.fee==='no'?'Gratis, según OpenStreetMap':'Publicada en OpenStreetMap: '+esc(p.fee)):'';
@@ -1233,10 +1401,11 @@ function openPlace(id){
     const pr=parseMoney($('#plPrice').value),cm=$('#plCom').value.trim(),cmCh=cm!==(p.my_comment||'');
     if(!plStars&&!pr&&!cmCh){toast('Elige estrellas, escribe un precio o un comentario');return}
     try{await api({action:'review',place_id:p.id,stars:plStars||undefined,price:pr||undefined,comment:cmCh?cm:undefined});
-      $('#plOv').classList.remove('on');PL=null;await renderMap();toast('¡Gracias! Tu opinión ayuda a otros estudiantes')}
+      track('place_review_saved',{category:p.category,stars:!!plStars,price:!!pr,comment:!!cm});$('#plOv').classList.remove('on');PL=null;await renderMap();toast('¡Gracias! Tu opinión ayuda a otros estudiantes')}
     catch(e){toast('No se pudo guardar. Revisa tu internet.')}};
 }
 $('#plOv').onclick=e=>{if(e.target.id==='plOv')$('#plOv').classList.remove('on')};
+$('#plBody').addEventListener('click',e=>{const a=e.target.closest('a');if(a)track('place_link',{kind:a.classList.contains('glink')?'google_maps_reviews':'directions',category:plCur?plCur.category:''})});
 
 /* bolsillo: tarjetas de sellos */
 let WL=null;const WCOL=['#ff2e7e','#1e6bff','#ff6a1a','#8b3dff','#13a85a','#d62839','#0aa39a','#e8a400'];
@@ -1259,14 +1428,14 @@ async function renderWallet(){
 $('#wList').onclick=e=>{
   const st=e.target.closest('[data-st]'),rd=e.target.closest('[data-rd]'),pm=e.target.closest('[data-pm]');
   if(st)seller(st.dataset.st,false);else if(rd)seller(rd.dataset.rd,true);
-  else if(pm){const p=WL.find(x=>x.id===pm.dataset.pm);
+  else if(pm){track('wallet_to_map');const p=WL.find(x=>x.id===pm.dataset.pm);
     if(!MAPZ[UNI]){if(p)window.open('https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon,'_blank','noopener');return}
     mCat=p?p.category:'comida';$('#mCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===mCat));PEND=pm.dataset.pm;
     if(location.hash==='#mapa')drawMap();else location.hash='mapa'}};
 let stCur=null,stBuf='',stBusy=false;
 function stDots(){$('#stDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<stBuf.length))}
 function seller(id,redeem){
-  const p=WL.find(x=>x.id===id);if(!p)return;stCur={p,redeem};stBuf='';stDots();
+  const p=WL.find(x=>x.id===id);if(!p)return;stCur={p,redeem};track('stamp_dialog_opened',{redeem:!!redeem});stBuf='';stDots();
   $('#stT').textContent=redeem?'Entregar pedido gratis':'Sellar compra';
   $('#stP').textContent=(redeem?'Vendedor: escribe el PIN de ':'Vendedor: escribe el PIN de ')+p.name+(redeem?' para entregar el pedido gratis. La tarjeta vuelve a empezar.':' para agregar el sello de esta compra.');
   $('#stE').textContent='';$('#stOv').classList.add('on')}
@@ -1278,9 +1447,9 @@ async function stKey(d){
   if(stBuf.length>=6)return;stBuf+=d;stDots();if(stBuf.length<6)return;
   stBusy=true;const {p,redeem}=stCur;
   try{const r=await api({action:'stamp',place_id:p.id,pin:stBuf,redeem});
-    stClose();WL=null;await renderWallet();
+    track('stamp_result',{result:'ok',redeem:!!redeem,complete:!redeem&&r.stamps>=r.needed});stClose();WL=null;await renderWallet();
     toast(redeem?'¡Pedido gratis entregado! La tarjeta empieza de nuevo.':r.stamps>=r.needed?'¡Tarjeta completa! Ya puedes pedir tu pedido gratis.':`¡Sello agregado! Llevas ${r.stamps} de ${r.needed}.`)}
-  catch(e){const b=e.body||{};stBuf='';stDots();
+  catch(e){const b=e.body||{};track('stamp_result',{result:String(b.error||'error'),redeem:!!redeem});stBuf='';stDots();
     const m=b.error==='wrong'?(b.left?`PIN incorrecto. Quedan ${b.left} ${b.left===1?'intento':'intentos'}.`:'PIN incorrecto. Espera 15 minutos para volver a intentar.'):b.msg||'No se pudo sellar. Revisa tu internet.';
     $('#stE').textContent=m;const q=$('#stDots');q.classList.remove('shake');void q.offsetWidth;q.classList.add('shake');
     if(['today','full','notyet','locked'].includes(b.error)){WL=null;renderWallet()}}
@@ -1298,7 +1467,7 @@ function signOutAll(){try{if(akc&&akc.getUser()){akc.signOut({returnTo:location.
 async function reauth(){ls.set(RK,true);fails=0;ls.set(FK,0);try{await flushQ()}catch(e){}signOutAll()}
 async function loadAK(){try{return await import(AK_LOCAL)}catch(e){return await import(AK_URL)}}
 function showEmbed(){
-  if(!IN_APP)return;
+  if(!IN_APP)return;track('in_app_browser_warning',{kind:IN_CLAUDE?'claude':IN_GOOGLE?'google':'other'});
   $('#cEmbed').hidden=false;
   $('#cEmbedT').textContent=IN_CLAUDE?'Estás viendo Pinup dentro de la app de Claude. Si Google no te deja entrar aquí, abre el link en Chrome, Edge o Safari:'
     :IN_GOOGLE?'Estás abriendo Pinup dentro de la app de Google, y ahí Google puede bloquear el inicio de sesión. Ábrelo en '+(IOS?'Safari':'Chrome')+' o copia el link:'
@@ -1306,21 +1475,21 @@ function showEmbed(){
   $('#cChrome').hidden=!ANDROID||IN_CLAUDE;
   $('#cSafari').hidden=!IOS||IN_CLAUDE;
 }
-$('#cCopy').onclick=async()=>{try{await navigator.clipboard.writeText(MAIN_URL);toast('Link copiado. Pégalo en Chrome, Edge o Safari.')}catch(e){toast('Copia este link: '+MAIN_URL)}};
-$('#cChrome').onclick=()=>{location.href='intent://pinup-three.vercel.app/#Intent;scheme=https;package=com.android.chrome;end'};
-$('#cSafari').onclick=()=>{location.href='x-safari-https://pinup-three.vercel.app/';setTimeout(()=>toast('Si no se abrió Safari, toca «Copiar link» y pégalo en Safari.'),1500)};
+$('#cCopy').onclick=async()=>{track('open_in_browser',{how:'copy'});try{await navigator.clipboard.writeText(MAIN_URL);toast('Link copiado. Pégalo en Chrome, Edge o Safari.')}catch(e){toast('Copia este link: '+MAIN_URL)}};
+$('#cChrome').onclick=()=>{track('open_in_browser',{how:'chrome'});location.href='intent://pinup-three.vercel.app/#Intent;scheme=https;package=com.android.chrome;end'};
+$('#cSafari').onclick=()=>{track('open_in_browser',{how:'safari'});location.href='x-safari-https://pinup-three.vercel.app/';setTimeout(()=>toast('Si no se abrió Safari, toca «Copiar link» y pégalo en Safari.'),1500)};
 $('#cReload').onclick=()=>location.reload();
 $('#cReset').onclick=()=>{clearSession();location.replace(location.origin+'/')};
 async function cloudInit(){
   view('gCloud');cloudMsg('Conectando…',true);showEmbed();
-  const slow=setTimeout(()=>{if(!akc)cloudMsg('Está tardando más de lo normal. Revisa tu internet o toca Reintentar.',true,true)},12000);
+  const slow=setTimeout(()=>{if(!akc){track('login_slow');cloudMsg('Está tardando más de lo normal. Revisa tu internet o toca Reintentar.',true,true)}},12000);
   let method=null;
   try{
     const {createClient}=await loadAK();
     akc=await createClient(WOS_CLIENT,{redirectUri:location.origin+'/',devMode:true,
-      onRedirectCallback:r=>{method=r.authenticationMethod;try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}},
-      onRefreshFailure:()=>{cloud=null;locked=true;view('gCloud');cloudMsg('Tu sesión terminó. Vuelve a entrar.')}});
-  }catch(e){clearTimeout(slow);cloudMsg('No se pudo cargar el inicio de sesión. Revisa tu internet y toca Reintentar.',true,true);return}
+      onRedirectCallback:r=>{method=r.authenticationMethod;track('login_success',{method:String(method||'')});try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}},
+      onRefreshFailure:()=>{track('session_expired');cloud=null;locked=true;view('gCloud');cloudMsg('Tu sesión terminó. Vuelve a entrar.')}});
+  }catch(e){clearTimeout(slow);track('login_failed',{step:'sdk'});cloudMsg('No se pudo cargar el inicio de sesión. Revisa tu internet y toca Reintentar.',true,true);return}
   clearTimeout(slow);
   const u=akc.getUser();
   if(!u){cloudMsg('');return}
@@ -1328,10 +1497,10 @@ async function cloudInit(){
   cloudMsg('Abriendo tu cuenta…',true);
   let r;
   try{r=await api({action:'load',profile:{email:u.email,firstName:u.firstName,lastName:u.lastName,method,emailVerified:u.emailVerified,avatar:u.profilePictureUrl}})}
-  catch(e){cloud=null;cloudMsg('No se pudo abrir tu cuenta. Toca Reintentar o «Entrar de nuevo».',true,true);return}
+  catch(e){cloud=null;track('login_failed',{step:'account'});cloudMsg('No se pudo abrir tu cuenta. Toca Reintentar o «Entrar de nuevo».',true,true);return}
   cloudMsg('');
   LK='pinup-u-'+u.id;
-  UNI=r.university||null;if(UNI)ls.set(UK,UNI);
+  UNI=r.university||null;if(UNI)ls.set(UK,UNI);tset({university:UNI});
   const n=blank();
   for(const x of r.docs){if(x.k==='cfg')n.cfg=mig(x);else if(x.k==='map'){n.map={...x.m};n.ign=x.ign||[];n.sync=x.sync||0}
     else if(x.k==='acct')n.acct=x;else if(x.k==='g')n.g.push(x);else if(x.k==='i')n.i.push(x);else if(x.k==='f')n.f.push(x)}
@@ -1346,9 +1515,9 @@ async function cloudInit(){
   $('#logout').hidden=false;
   fresh=!!method;start();
 }
-$('#cIn').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signIn().catch(()=>cloudMsg('No se pudo abrir el inicio de sesión. Toca Reintentar.',false,true))};
-$('#cUp').onclick=()=>{if(!akc)return;cloudMsg('Abriendo…',true);akc.signUp().catch(()=>cloudMsg('No se pudo abrir el registro. Toca Reintentar.',false,true))};
-$('#logout').onclick=async()=>{try{await flushQ()}catch(e){}locked=true;signOutAll()};
+$('#cIn').onclick=()=>{if(!akc)return;track('login_started',{action:'signin'});cloudMsg('Abriendo…',true);akc.signIn().catch(()=>{track('login_failed',{step:'open'});cloudMsg('No se pudo abrir el inicio de sesión. Toca Reintentar.',false,true)})};
+$('#cUp').onclick=()=>{if(!akc)return;track('login_started',{action:'signup'});cloudMsg('Abriendo…',true);akc.signUp().catch(()=>{track('login_failed',{step:'open'});cloudMsg('No se pudo abrir el registro. Toca Reintentar.',false,true)})};
+$('#logout').onclick=async()=>{track('logout');try{await flushQ()}catch(e){}locked=true;signOutAll()};
 
 render();route();CLOUD?cloudInit():start();
 if(NAT&&NAT.ready)try{NAT.ready()}catch(e){}
