@@ -5,8 +5,8 @@ App para estudiantes universitarios que organiza la mesada del mes.
 - Inicio de sesión con Google o con correo y contraseña (WorkOS AuthKit), y un PIN de 4 números para entrar rápido.
 - Los datos de cada usuario se guardan en Supabase: se ven igual en cualquier dispositivo.
 - Cinco módulos con un monto cada uno: Estudios, Transporte, Comida, Fiesta y Personal. Lo no asignado queda como ahorro.
-- Los cobros que llegan por SMS del banco se guardan solos en su módulo (app Android); las transferencias recibidas se suman al dinero disponible.
-- Gastos en efectivo y la mesada se ingresan a mano; los gastos fijos apartan su dinero.
+- Pestaña Recibos: con la cámara del celular o subiendo una captura, Pinup lee el monto, el lugar y la fecha (el texto se lee dentro del dispositivo con Tesseract; la imagen no se guarda ni se envía). Después de cada foto se elige a qué sección pertenece y el gasto se suma al instante.
+- También se pueden ingresar a mano los gastos y la mesada; los gastos fijos apartan su dinero.
 - Avisa antes de pasarte del límite de un módulo.
 
 ## Estructura
@@ -14,12 +14,8 @@ App para estudiantes universitarios que organiza la mesada del mes.
 | Ruta | Qué es |
 |---|---|
 | `index.html` | La app web completa (es lo que publica Vercel) |
-| `android/` | App nativa Android que lee los SMS (ver `android/LEEME.md`) |
+| `android/` | App nativa Android (envoltorio antiguo que leía SMS; la web ya no usa esa conexión) |
 | `pantallas/` | Capturas de la creación de cuenta y PIN |
-
-## iPhone
-
-Apple no deja leer SMS. Con la app publicada en Vercel, una automatización de Atajos puede abrir `https://<tu-dominio>/#cobro=<texto del SMS>` y Pinup lo guarda solo. Los pasos están en la app, en Mi mesada > Conexión con tu banco.
 
 ## Cuentas y base de datos
 

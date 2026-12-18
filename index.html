@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pinup</title>
-<meta name="claude:search" content="Pinup es una app para estudiantes universitarios que organiza la mesada del mes. Se entra con usuario y contraseña o rápido con un PIN. Reparte un monto de dinero en cinco módulos de colores (Estudios, Transporte, Comida, Fiesta y Personal), guarda solos los cobros que llegan por SMS del banco, suma las transferencias recibidas al dinero disponible, aparta gastos fijos y avisa antes de pasarte del límite. Control de gastos y presupuesto personal.">
+<meta name="claude:search" content="Pinup es una app para estudiantes universitarios que organiza la mesada del mes. Se entra con usuario y contraseña o rápido con un PIN. Reparte un monto de dinero en cinco módulos de colores (Estudios, Transporte, Comida, Fiesta y Personal), lee con la cámara los recibos y las capturas de tus compras y los anota en su módulo, suma el dinero que recibes, aparta gastos fijos y avisa antes de pasarte del límite. Control de gastos y presupuesto personal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -246,6 +246,12 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
 }
 @media(prefers-reduced-motion:no-preference){.prog i,.bar i{transition:width .4s}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.rcbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rcbtns button{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:20px;font-size:17px}
+.rcbtns svg{width:34px;height:34px}
+.rcimg{width:100%;max-height:160px;object-fit:contain;border-radius:14px;background:var(--bg)}
+.rcmsg{font-weight:600;color:var(--mut);min-height:1.4em}
+.pill svg{flex:none;color:var(--acc)}
 </style>
 </head>
 <body class="locked">
@@ -329,6 +335,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
 <nav id="tabs"><div class="wrap">
   <a href="#resumen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></a>
   <a href="#movimientos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Historial</span></a>
+  <a href="#recibos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Recibos</span></a>
   <a href="#fijos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Fijos</span></a>
   <a href="#mapa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Mapa</span></a>
   <a href="#bolsillo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><path d="M9 13l2 2 4-4"/></svg><span>Bolsillo</span></a>
@@ -344,7 +351,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     <button type="button" data-q="bolsillo" style="--c:#8b3dff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/><path d="M9 13l2 2 4-4"/></svg>Mis tarjetas de sellos</button>
   </div>
   <div id="steps"></div>
-  <button class="pill" id="bankPill" type="button"><span class="led"></span><span id="bankTxt"></span><b id="bankGo"></b></button>
+  <button class="pill" id="rcPill" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Toma la foto de un recibo y se anota solo</span><b>Subir</b></button>
   <div class="hero">
     <div class="bag" id="bag">
       <p class="lbl2">Dinero disponible este mes</p>
@@ -433,27 +440,6 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
       <p class="status" id="sync"></p>
     </div>
     <div class="f" style="gap:18px">
-      <div class="card f" id="bank">
-        <h2>Conexión con tu banco</h2>
-        <p>Pinup lee los SMS que te manda tu banco. Cada compra se guarda sola en su módulo y cada transferencia que recibes se suma a tu dinero disponible. No tienes que copiar ni registrar nada.</p>
-        <div id="bkNat" class="f" hidden>
-          <p id="bkSt" style="font-weight:600"></p>
-          <div class="btns"><button class="acc" id="natPerm">Permitir leer SMS</button><button class="ghost" id="natSyncB">Buscar cobros ahora</button></div>
-        </div>
-        <div id="bkWeb" class="f">
-          <div><h3>Android</h3><p style="margin-top:4px">Instala la app Pinup en tu celular. Al abrirla te pide permiso para leer SMS y desde ese momento todo llega solo, incluso con la app cerrada.</p></div>
-          <div><h3>iPhone</h3><p style="margin-top:4px">Apple no deja que ninguna app lea tus SMS. Lo más cercano es una automatización de Atajos que le pasa a Pinup cada SMS del banco apenas llega:</p>
-          <ol class="steps">
-            <li>Abre Atajos, ve a Automatización y crea una nueva con el disparador Mensaje.</li>
-            <li>En Remitente elige el número de tu banco y marca Ejecutar inmediatamente.</li>
-            <li>Agrega la acción Codificar URL con el Contenido del mensaje.</li>
-            <li>Agrega Abrir URL con <code id="iosUrl"></code> seguido del texto codificado.</li>
-          </ol>
-          <p class="note" style="margin-top:8px">Necesita Pinup publicado en su propia dirección web y agregado a la pantalla de inicio.</p></div>
-        </div>
-        <p class="note">Así decide el módulo: Uber va a Transporte; Donovan y las discotecas y bares de Bogotá a Fiesta; Apple a Personal; Rappi a Comida; papelerías y lo que no reconozca, a Estudios. Si cambias el módulo de un lugar, Pinup lo recuerda.</p>
-        <div class="btns"><button class="ghost" id="demoB">Probar con SMS de ejemplo</button></div>
-      </div>
       <div class="card f">
         <h3>Tu cuenta</h3>
         <p>Usuario: <b id="uName"></b></p>
@@ -476,6 +462,21 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     </div>
   </div>
 </section>
+<section id="recibos">
+  <div class="card f">
+    <h2>Anota un gasto con una foto</h2>
+    <p>Toma una foto del recibo o sube la captura de tu transacción. Pinup lee el monto, el lugar y la fecha; tú eliges a qué sección pertenece y se suma al instante.</p>
+    <div class="rcbtns">
+      <button class="acc" type="button" id="rcCamB"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tomar foto</button>
+      <button class="ghost" type="button" id="rcUpB"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>Subir captura</button>
+    </div>
+    <input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="rcUp" accept="image/*" multiple hidden>
+    <p class="note">La foto se lee dentro de tu celular: no se guarda ni se envía a ningún lado. La primera vez Pinup descarga el lector de texto, con buena señal tarda unos segundos.</p>
+  </div>
+  <h2 class="sec">Gastos que anotaste con foto</h2>
+  <div id="rcList"></div>
+</section>
 </main>
 
 <button class="fab" id="fab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
@@ -493,6 +494,24 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     <div id="aViaW"><label for="aVia">¿Cómo pagaste?</label><select id="aVia"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div>
     <p class="note" id="aHint"></p>
     <div class="btns"><button class="acc" type="submit">Guardar</button><button class="ghost" type="button" id="aCancel">Cancelar</button></div>
+  </form>
+</div>
+
+<div class="ov" id="rcOv" role="dialog" aria-modal="true" aria-labelledby="rcT">
+  <form class="sheet" id="rcForm">
+    <h2 id="rcT">Revisa tu recibo</h2>
+    <p class="note" id="rcCount"></p>
+    <img id="rcImg" class="rcimg" alt="Foto del recibo" hidden>
+    <p class="rcmsg" id="rcMsg" role="status"></p>
+    <div class="seg" id="rcKind"><button type="button" data-k="g" aria-pressed="true">Gasté</button><button type="button" data-k="i" aria-pressed="false">Recibí dinero</button></div>
+    <div class="f2">
+      <div><label for="rcAmt">Monto</label><input id="rcAmt" inputmode="numeric" placeholder="12.500"></div>
+      <div><label for="rcDate">Fecha</label><input id="rcDate" type="date" required></div>
+    </div>
+    <div><label for="rcPlace" id="rcPlaceL">¿Dónde lo gastaste?</label><input id="rcPlace" placeholder="Cafetería de la U"></div>
+    <div id="rcModW"><label>¿A qué sección pertenece?</label><div class="mods-pick" id="rcMod"></div></div>
+    <p class="note" id="rcHint"></p>
+    <div class="btns"><button class="acc" type="submit" id="rcSave">Guardar gasto</button><button class="ghost" type="button" id="rcDrop">Descartar</button></div>
   </form>
 </div>
 
@@ -535,7 +554,7 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
 var W=window,D=document,N=navigator,
   TOKEN='phc_u7fq4sStbfD66xRmD6dUEJjSoQYp7FK75VqvX9g3bdrg',HOST='https://us.i.posthog.com',
   LIB='https://us-assets.i.posthog.com/static/array.js',SK='pinup-stats',PROD='pinup-three.vercel.app',APPV='2026-12-18',
-  SEC={'#resumen':1,'#movimientos':1,'#fijos':1,'#mapa':1,'#bolsillo':1,'#ajustes':1},
+  SEC={'#resumen':1,'#movimientos':1,'#recibos':1,'#fijos':1,'#mapa':1,'#bolsillo':1,'#ajustes':1},
   URLISH=/^[a-z][a-z0-9+.\-]*:\/\//i,KEEP={'attr__id':1,'attr_id':1,'nth-child':1,'nth-of-type':1};
 var queue=[],ph=null,started=false,dead=false,extra={};
 function getFlag(){try{return localStorage.getItem(SK)}catch(e){return null}}
@@ -546,7 +565,7 @@ try{var qs=new URLSearchParams(location.search).get('stats');
 function noTrack(){return N.doNotTrack==='1'||W.doNotTrack==='1'||N.msDoNotTrack==='1'||N.globalPrivacyControl===true}
 function allowed(){return location.hostname===PROD&&getFlag()!=='off'&&!noTrack()}
 
-/* Antes de salir, todo lo que lleve una dirección se recorta: sin parámetros (?code=…, el texto del SMS en #cobro=…) y sin otro # que el de la pestaña. */
+/* Antes de salir, todo lo que lleve una dirección se recorta: sin parámetros (?code=…) y sin otro # que el de la pestaña. */
 function cleanUrl(s){
   try{var u=new URL(s,location.href);
     if(u.origin==='null')return u.protocol+'//'+u.host+u.pathname;
@@ -736,7 +755,7 @@ function scrNow(){
     return '';
   }
   const h=location.hash.slice(1);
-  return VIEWS.includes(h)?h:h==='sms'?'ajustes':'resumen';
+  return VIEWS.includes(h)?h:'resumen';
 }
 function syncScreen(){try{const s=scrNow();if(s&&s!==lastScr){lastScr=s;window.pinupStats&&window.pinupStats.screen(s)}}catch(e){}}
 tset({in_app_browser:IN_APP});
@@ -744,7 +763,7 @@ tset({in_app_browser:IN_APP});
 const blank=()=>({cfg:null,g:[],f:[],i:[],map:{},ign:[],sync:0,acct:null});
 let S=blank();
 let mk=thisMk(),filt='all',db=null,base='',lastDel=null;
-let locked=true,pend=ls.get(PK,[]);
+let locked=true;try{localStorage.removeItem(PK)}catch(e){}
 
 /* ---------- storage ---------- */
 function local(){ls.set(LK,S)}
@@ -865,7 +884,7 @@ function picker(el,val,cb){
 }
 
 /* ---------- render ---------- */
-const VIA={efectivo:'Efectivo',tarjeta:'Tarjeta',sms:'Del banco (SMS)',fijo:'Gasto fijo',transferencia:'Transferencia',manual:'Registrado a mano'};
+const VIA={efectivo:'Efectivo',tarjeta:'Tarjeta',sms:'Del banco (SMS)',recibo:'Foto de recibo',fijo:'Gasto fijo',transferencia:'Transferencia',manual:'Registrado a mano'};
 function rowH(e){const inc=e.k==='i',m=inc?{n:'Ingreso',c:'var(--in)'}:MM[e.mod];
   return `<div class="it" style="--c:${m.c}"><span class="ic sm">${svg(inc?'ing':e.mod)}</span><button class="ed" data-edit="${esc(e.id)}" aria-label="Editar ${esc(e.place)}"><div class="t">${esc(e.place)}</div><div class="s">${esc(e.date.slice(8)+'/'+e.date.slice(5,7))} · ${m.n} · ${VIA[e.via]||''}</div></button><span class="a${inc?' in':''}">${inc?'+':''}${fmt(e.amt)}</span><button class="x" data-del="${esc(e.id)}" aria-label="Borrar ${esc(e.place)}">×</button></div>`}
 const monthItems=()=>S.g.concat(S.i).filter(e=>e.date.startsWith(mk)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
@@ -896,19 +915,18 @@ function render(){
     <div class="prog"><i style="width:${x.g/w*100}%"></i><i class="stripe" style="width:${x.f/w*100}%"></i></div>
     <div class="row"><span>Gastado ${fmt(x.g)} de ${fmt(x.lim)}</span>${x.f?`<span>Apartado ${fmt(x.f)}</span>`:''}</div><p class="tip">${tip}</p></article>`}).join('');
   const L=monthItems().slice(0,5);
-  $('#recent').innerHTML=L.length?'<div class="list">'+L.map(rowH).join('')+'</div>':'<div class="empty">Todavía no hay movimientos este mes. Los cobros de tu banco aparecen aquí solos; el efectivo lo agregas con el botón rosado.</div>';
-  renderSteps();renderMovs();renderFx();renderCfg();renderBank();natBudget();
+  $('#recent').innerHTML=L.length?'<div class="list">'+L.map(rowH).join('')+'</div>':'<div class="empty">Todavía no hay movimientos este mes. Sube la foto de un recibo en la pestaña Recibos o anota el gasto con el botón rosado.</div>';
+  renderSteps();renderMovs();renderFx();renderCfg();renderRc();
 }
-function bankOn(){return (NAT&&natOk())||S.g.some(g=>g.via==='sms')||S.i.some(i=>i.via==='sms')}
+const rcOn=()=>S.g.concat(S.i).some(e=>e.via==='recibo');
 function renderSteps(){
-  const st=[{d:!!S.acct,t:'Crea tu cuenta y tu PIN'},{d:!!S.cfg,t:'Escribe tu mesada y repártela',go:'ajustes',b:'Hacerlo'},{d:bankOn(),t:'Conecta tu banco',go:'bank',b:'Ver cómo'},{d:S.f.length>0,t:'Aparta tus gastos fijos',go:'fijos',b:'Agregar'}];
+  const st=[{d:!!S.acct,t:'Crea tu cuenta y tu PIN'},{d:!!S.cfg,t:'Escribe tu mesada y repártela',go:'ajustes',b:'Hacerlo'},{d:rcOn(),t:'Sube la foto de un recibo',go:'recibos',b:'Subir'},{d:S.f.length>0,t:'Aparta tus gastos fijos',go:'fijos',b:'Agregar'}];
   const n=st.filter(s=>s.d).length;
   if(n===st.length||ls.get(HK,false)){$('#steps').innerHTML='';return}
   $('#steps').innerHTML=`<div class="todo"><h2>Primeros pasos</h2><p>Llevas ${n} de ${st.length}. Con esto Pinup ya puede cuidar tu mesada.</p><ol>${st.map(s=>`<li class="${s.d?'d':''}"><span class="ck">${s.d?'✓':''}</span><span>${s.t}</span>${s.d?'':`<button type="button" data-go="${s.go}">${s.b}</button>`}</li>`).join('')}</ol><button class="link" type="button" data-go="hide">Ocultar esta lista</button></div>`;
 }
 $('#steps').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;track('steps_click',{step:g});
-  if(g==='hide'){ls.set(HK,true);renderSteps()}else goBank(g)};
-function goBank(g){if(g==='bank'){location.hash='ajustes';setTimeout(()=>$('#bank').scrollIntoView({behavior:'smooth',block:'start'}),50)}else location.hash=g}
+  if(g==='hide'){ls.set(HK,true);renderSteps()}else location.hash=g};
 function renderMovs(){
   $('#fil').innerHTML=[{id:'all',n:'Todos',c:'var(--ink)'}].concat(M,[{id:'ing',n:'Ingresos',c:'var(--in)'}]).map(m=>`<button type="button" style="--c:${m.c}" data-m="${m.id}" aria-pressed="${filt===m.id}">${svg(m.id)}${m.n}</button>`).join('');
   const q=norm($('#q').value);
@@ -981,8 +999,8 @@ $('#wipe').onclick=async()=>{
   if(!await ask('Esto borra tu cuenta, tu PIN, tu mesada, todos tus movimientos y gastos fijos. No se puede deshacer.',{t:'Borrar todo',yes:'Sí, borrar todo'}))return;
   track('account_delete_confirmed');const ids=['cfg','map','acct'].concat(S.g.map(x=>x.id),S.f.map(x=>x.id),S.i.map(x=>x.id));
   if(cloud){try{Q.put.clear();Q.del.clear();await api({action:'wipe'})}catch(e){toast('No se pudo borrar: revisa tu internet');return}
-    S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();cloud.ak.signOut({returnTo:location.origin+'/'});return}
-  S=blank();pend=[];ls.set(PK,[]);ls.set(HK,false);local();for(const i of ids)await rm(i);locked=true;start();toast('Datos borrados')};
+    S=blank();ls.set(HK,false);local();cloud.ak.signOut({returnTo:location.origin+'/'});return}
+  S=blank();ls.set(HK,false);local();for(const i of ids)await rm(i);locked=true;start();toast('Datos borrados')};
 
 /* ---------- agregar / editar ---------- */
 picker($('#aMod'),'comida');
@@ -1026,102 +1044,174 @@ $('#addForm').onsubmit=async e=>{e.preventDefault();
   track(old?'entry_edited':'expense_added',{kind:'expense',module:mod,via:$('#aViaW').hidden?'':$('#aVia').value});editId=null;delete $('#aMod').dataset.touched;closeAdd();render();
   const n=nearText([{mod}],date.slice(0,7));toast(n?'Guardado. Ojo: '+n:'Gasto guardado en '+MM[mod].n)};
 
-/* ---------- SMS del banco: se leen solos ---------- */
-const SPEND=/compra|pago|pagaste|transacc|cobro|retiro|debito|avance|compraste|cargo/;
-const INCOME=/recibiste|recibio|recibido|abono|consignac|deposito|te enviaron|te transfirieron|transferencia recibida|te llego|ingreso|reembolso|devoluc/;
-function parseOne(s,ts){
-  const n=norm(s);
-  const am=s.match(/(?:\$|cop|valor|por)\s*:?\s*\$?\s*(\d[\d.,]*\d|\d)/i);
-  const amt=am?parseMoney(am[1]):0;if(!amt)return null;
-  let date=ts?dstr(new Date(ts)):today();const dm=s.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/),im=s.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if(im)date=im[0];else if(dm){const y=dm[3].length===2?'20'+dm[3]:dm[3];const mo=+dm[2],da=+dm[1];if(mo>=1&&mo<=12&&da>=1&&da<=31)date=y+'-'+p2(mo)+'-'+p2(da)}
-  if(INCOME.test(n)&&!/compra|pagaste|retiro/.test(n)){
-    const fm=s.match(/\bde\s+([A-Za-zÁÉÍÓÚÑáéíóúñ][A-Za-z0-9ÁÉÍÓÚÑáéíóúñ .&'\-]{1,30}?)(?=\s+(?:el\s|El\s|a las|por\s|en\s|a tu|\d{1,2}[\/:-]\d)|[.,;]|\s*$)/);
-    const from=fm&&!/^(tu|su|la|el)\s/i.test(fm[1])?fm[1].trim():'Transferencia recibida';
-    return {s,k:'i',amt,place:from,date};
+/* ---------- Recibos: foto o captura → monto, lugar y fecha → eliges la sección ---------- */
+/* La imagen se lee dentro del dispositivo con Tesseract (el lector se descarga la primera vez). No se guarda ni se envía a ningún lado. */
+const TJS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const RC={q:[],cur:null,w:null,n:0,tot:0,kind:'g'};
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('js'))};document.head.appendChild(e)});
+function ocrWorker(){
+  if(RC.w)return RC.w;
+  RC.w=(async()=>{if(!window.Tesseract)await loadJs(TJS);
+    return window.Tesseract.createWorker('spa',1,{logger:m=>{if(RC.cur&&m.status==='recognizing text'&&typeof m.progress==='number')rcMsg('Leyendo el recibo… '+Math.round(m.progress*100)+'%')}})})();
+  RC.w.catch(()=>{RC.w=null});
+  return RC.w;
+}
+async function rcImage(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('img'));i.src=url});
+    const m=Math.max(img.naturalWidth,img.naturalHeight),k=m>2000?2000/m:m<1200?Math.min(2,1200/m):1;
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+    const x=c.getContext('2d');try{x.filter='grayscale(1) contrast(1.3)'}catch(e){}
+    x.drawImage(img,0,0,c.width,c.height);
+    return {url,canvas:c};
+  }catch(e){URL.revokeObjectURL(url);throw e}
+}
+
+/* --- leer el texto: monto, fecha, lugar y si fue gasto o ingreso --- */
+const MESES={ene:1,enero:1,feb:2,febrero:2,mar:3,marzo:3,abr:4,abril:4,may:5,mayo:5,jun:6,junio:6,jul:7,julio:7,ago:8,agosto:8,sep:9,sept:9,septiembre:9,oct:10,octubre:10,nov:11,noviembre:11,dic:12,diciembre:12};
+function rcDate(t){
+  const n=norm(t),now=new Date(),lim=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const mk=(y,mo,d)=>{y=+y;if(y<100)y+=2000;mo=+mo;d=+d;if(mo<1||mo>12||d<1||d>31)return null;const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>lim||y<now.getFullYear()-2)return null;return y+'-'+p2(mo)+'-'+p2(d)};
+  let m,r;
+  if((m=n.match(/\b(20\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})\b/))&&(r=mk(m[1],m[2],m[3])))return r;
+  if((m=n.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d\d|\d\d)\b/))&&(r=mk(m[3],m[2],m[1])))return r;
+  const re=/\b(\d{1,2})\s*(?:de\s+)?([a-z]{3,10})\.?(?:\s*(?:de|del|,)?\s*(20\d\d))?/g;
+  while((m=re.exec(n))){const mo=MESES[m[2]];if(!mo)continue;
+    r=mk(m[3]||now.getFullYear(),mo,m[1])||(!m[3]&&mk(now.getFullYear()-1,mo,m[1]));if(r)return r}
+  return '';
+}
+const BADLN=/\b(nit|tel|cel|whatsapp|ref|referencia|nro|numero|cuenta|autorizacion|aprobacion|factura|resolucion|iva|propina|descuento|cambio|efectivo|recibido|sub ?total|cantidad|saldo|disponible)\b/;
+const STRONG=/\$?\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\$\s*\d+(?:[.,]\d{1,2})?/g,WEAK=/\b\d{3,8}\b/g;
+function rcAmt(lines){
+  const nl=lines.map(norm),val=(i,weak)=>{
+    const out=[];for(const j of [i,i+1]){if(j>=lines.length||(j>i&&/[a-z]{4,}.*[a-z]{4,}/.test(nl[j])&&!/\d/.test(nl[j])))continue;
+      const m=lines[j].match(STRONG)||(weak?lines[j].match(WEAK):null)||[];
+      for(const x of m){const v=parseMoney(x);if(v>=100&&v<=100000000&&!(v>=2000&&v<=2100&&!/[.,$]/.test(x)))out.push(v)}
+      if(out.length)break}
+    return out};
+  let best=0;
+  for(let i=0;i<lines.length;i++){
+    if(/(^|[^a-z])(total( a pagar| pagado| compra)?|valor total|neto a pagar|monto total)\b/.test(nl[i])&&!/sub ?total|iva|impuesto|propina|descuento|cambio|ahorro|items|articulos|cantidad/.test(nl[i])){
+      const v=val(i,true);if(v.length)best=v[0]}}
+  if(best)return best;
+  for(let i=0;i<lines.length;i++){
+    if(/valor (de la |del )?(transferencia|pago|compra|envio|retiro|recarga)|monto|importe|pagaste|enviaste|transferiste|recibiste|te enviaron|compra por|pago por|\bvalor\b/.test(nl[i])&&!/sub ?total|iva|propina|saldo|disponible/.test(nl[i])){
+      const v=val(i,true);if(v.length)return v[0]}}
+  let mx=0;
+  for(let i=0;i<lines.length;i++){if(BADLN.test(nl[i]))continue;for(const x of lines[i].match(STRONG)||[]){const v=parseMoney(x);if(v>=100&&v<=100000000&&v>mx)mx=v}}
+  return mx;
+}
+const cleanPl=s=>String(s).replace(/[|_~=\[\]{}<>«»*]+/g,' ').replace(/\s+/g,' ').replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+|[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9.)]+$/g,'').slice(0,40);
+const goodPl=s=>{const l=(s.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g)||[]).length;return l>=3&&l/s.length>=.55};
+function rcPlace(lines){
+  for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(/^(?:para|comercio|establecimiento|lugar|beneficiario|destino|nombre del comercio|a nombre de|recibido de|de parte de|enviado por|origen)\s*[:\-]?\s*(.*)$/i);
+    if(m){const v=cleanPl(m[1]||lines[i+1]||'');if(goodPl(v))return v}}
+  for(const l of lines){
+    if(!/enviaste|pagaste|compraste|transferiste|recibiste|te enviaron|compra|pago/i.test(norm(l)))continue;
+    const m=l.match(/\b(?:a|en|de)\s+([A-ZÁÉÍÓÚÑ][^\d$]{2,38})$/);
+    if(m){const v=cleanPl(m[1]);if(goodPl(v))return v}}
+  const SKIP=/\b(nit|n\.i\.t|tel|cel|calle|cll|carrera|cra|kr|av|avenida|dir|direccion|factura|recibo|ticket|resolucion|regimen|responsable|iva|fecha|hora|cajero|caja|bienvenid\w*|gracias|www|http|cliente|comprobante|transaccion|exitosa|aprobad\w*|venta)\b|@/i;
+  for(const l of lines.slice(0,10)){
+    const d=(l.match(/\d/g)||[]).length;if(d/l.length>.35||SKIP.test(l))continue;
+    const v=cleanPl(l);if(goodPl(v))return v}
+  return '';
+}
+function parseReceipt(text){
+  const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x.length>1),n=norm(lines.join(' '));
+  const inc=/recibiste|te enviaron|te transfirieron|transferencia recibida|te llego|abono|consignacion recibida|deposito recibido/.test(n)&&!/enviaste|transferiste|pagaste|compraste|compra aprobada/.test(n);
+  return {amt:rcAmt(lines),date:rcDate(lines.join(' ')),place:rcPlace(lines),kind:inc?'i':'g'};
+}
+
+/* --- hoja para revisar cada foto --- */
+const rcMsg=t=>{$('#rcMsg').textContent=t};
+function rcKindSet(k){
+  RC.kind=k;$('#rcKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  $('#rcModW').hidden=k==='i';$('#rcPlaceL').textContent=k==='i'?'¿De quién o de dónde?':'¿Dónde lo gastaste?';
+  $('#rcPlace').placeholder=k==='i'?'Mamá, trabajo, beca':'Cafetería de la U';$('#rcSave').textContent=k==='i'?'Guardar ingreso':'Guardar gasto';rcHint()}
+function rcHint(){
+  if(RC.kind==='i'){$('#rcHint').textContent='Este dinero se suma a tu dinero disponible del mes.';return}
+  const mod=$('#rcMod').dataset.v,x=calc(($('#rcDate').value||today()).slice(0,7)).r[mod];
+  $('#rcHint').textContent=`En ${MM[mod].n} te quedan ${fmt(x.lim-x.used)} este mes.`}
+function rcMod(v){picker($('#rcMod'),v,()=>{if(RC.cur)RC.cur.touched=1;rcHint()})}
+$('#rcKind').onclick=e=>{const b=e.target.closest('button');if(b)rcKindSet(b.dataset.k)};
+$('#rcPlace').oninput=()=>{if(RC.cur)RC.cur.pl=1;if(RC.kind==='i'||!RC.cur||RC.cur.touched)return;const g=guess($('#rcPlace').value);if($('#rcPlace').value.length>2&&g!==$('#rcMod').dataset.v){rcMod(g);rcHint()}};
+$('#rcAmt').oninput=()=>{if(RC.cur)RC.cur.am=1};
+$('#rcDate').onchange=()=>{if(RC.cur)RC.cur.dt=1;rcHint()};
+function closeRc(all){
+  $('#rcOv').classList.remove('on');
+  if(RC.cur&&RC.cur.url)URL.revokeObjectURL(RC.cur.url);
+  RC.cur=null;$('#rcImg').removeAttribute('src');$('#rcImg').hidden=true;
+  if(all){RC.q=[];RC.n=0;RC.tot=0}
+}
+function rcAdd(files,via){
+  const L=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+  if(!L.length){toast('Elige una foto o una captura de pantalla');return}
+  track('receipt_started',{via,n:L.length});
+  RC.q.push(...L);RC.tot+=L.length;if(!RC.cur)rcNext();
+}
+async function rcNext(){
+  if(RC.cur)return;
+  if(!RC.q.length){RC.n=0;RC.tot=0;return}
+  const f=RC.q.shift();RC.n++;
+  const my=RC.cur={url:'',touched:0,pl:0,am:0,dt:0,mod0:'estudios',ok:false};
+  $('#rcForm').reset();$('#rcDate').value=today();rcMod('estudios');rcKindSet('g');
+  $('#rcCount').textContent=RC.tot>1?`Foto ${RC.n} de ${RC.tot}`:'';
+  rcMsg('Abriendo la foto…');$('#rcOv').classList.add('on');
+  try{
+    const img=await rcImage(f);if(RC.cur!==my){URL.revokeObjectURL(img.url);return}
+    my.url=img.url;$('#rcImg').src=img.url;$('#rcImg').hidden=false;
+    rcMsg('Preparando el lector… (la primera vez tarda un poco)');
+    const w=await ocrWorker();if(RC.cur!==my)return;
+    rcMsg('Leyendo el recibo…');
+    const r=await w.recognize(img.canvas);if(RC.cur!==my)return;
+    const p=parseReceipt(r.data&&r.data.text);
+    my.ok=!!p.amt;
+    if(!my.am&&p.amt)$('#rcAmt').value=p.amt.toLocaleString('es-CO');
+    if(!my.dt&&p.date)$('#rcDate').value=p.date;
+    if(!my.pl&&p.place)$('#rcPlace').value=p.place;
+    if(p.kind==='i'&&!my.am)rcKindSet('i');
+    if(RC.kind==='g'&&!my.touched){my.mod0=guess($('#rcPlace').value||'');rcMod(my.mod0)}
+    rcHint();
+    rcMsg(p.amt?(p.place&&p.date?'Listo. Revisa los datos y elige la sección.':'Leí lo que pude. Completa lo que falte y elige la sección.'):'No alcancé a leer el monto. Escríbelo tú y elige la sección.');
+    track('receipt_read',{ok:!!p.amt,place:!!p.place,date:!!p.date});
+    setTimeout(()=>{if(RC.cur===my)$(p.amt?'#rcPlace':'#rcAmt').focus({preventScroll:true})},50);
+  }catch(e){
+    if(RC.cur!==my)return;
+    rcMsg(e&&e.message==='img'?'No pude abrir esa imagen. Llena los datos a mano o prueba con otra foto.':'No pude leer el texto (¿sin internet?). Llena los datos a mano.');
+    track('receipt_read',{ok:false,error:e&&e.message==='js'?'download':'other'});
   }
-  if(!SPEND.test(n))return null;
-  let place='';const pm=s.match(/\b(?:en|EN|En|comercio:?)\s+([A-Za-z0-9ÁÉÍÓÚÑáéíóúñ][A-Za-z0-9ÁÉÍÓÚÑáéíóúñ .*&'\/\-]{1,40}?)(?=\s+(?:el\s|El\s|a las|desde|con\s|por\s|T\.|\d{1,2}[\/:-]\d)|[.,;]\s|[;,]|\.$|\s*$)/);
-  if(pm)place=pm[1].trim();
-  return {s,k:'g',amt,place:place||'Compra con tarjeta',date,mod:guess(place||s)};
 }
-const oneLine=b=>String(b||'').replace(/\s*\n\s*/g,' ').trim();
-const known=s=>S.g.some(x=>x.src===s)||S.i.some(x=>x.src===s)||S.ign.includes(s);
-/* Recibe SMS (del celular, del atajo de iPhone o de la prueba) y los guarda solos. */
-function ingest(L,o={}){
-  if(locked){pend=pend.concat(L);ls.set(PK,pend);return 0}
-  const rows=[],seen=new Set();
-  for(const m of L){const r=parseOne(oneLine(m.body),m.ts);if(!r||seen.has(r.s)||known(r.s))continue;seen.add(r.s);rows.push(r)}
-  if(!rows.length){if(o.loud)toast('No hay cobros nuevos en tus SMS');return 0}
-  const exp=rows.filter(r=>r.k==='g'),inc=rows.filter(r=>r.k==='i');
-  const byM={};for(const r of exp)(byM[r.date.slice(0,7)]=byM[r.date.slice(0,7)]||[]).push({mod:r.mod,amt:r.amt});
-  const w=Object.keys(byM).map(m=>overText(byM[m],m)).filter(Boolean).join('<br><br>');
-  for(const r of rows){const x={id:uid(r.k),k:r.k,amt:r.amt,place:r.place,date:r.date,via:'sms',src:r.s,ts:Date.now()};if(r.k==='g'){x.mod=r.mod;S.g.push(x)}else S.i.push(x);put(x)}
-  render();
-  track('sms_ingested',{n:rows.length,income:inc.length,demo:!!o.loud});const r0=rows[0];
-  toast(rows.length>1?`Llegaron ${rows.length} movimientos de tu banco${inc.length?` (${inc.length} ${inc.length===1?'ingreso':'ingresos'})`:''}`:
-    r0.k==='i'?`Recibiste ${fmt(r0.amt)}: tu dinero disponible sube`:`Cobro de ${fmt(r0.amt)} en ${r0.place} guardado en ${MM[r0.mod].n}`);
-  if(w){track('limit_warning_shown',{flow:'sms'});ask('Llegaron cobros nuevos de tu banco:<br><br>'+w,{t:'Te pasaste del límite',yes:'Entendido',info:1})}
-  return rows.length;
+$('#rcDrop').onclick=()=>{track('receipt_discarded');closeRc();setTimeout(rcNext,150)};
+$('#rcForm').onsubmit=async e=>{e.preventDefault();
+  const my=RC.cur;if(!my)return;
+  const amt=parseMoney($('#rcAmt').value),date=$('#rcDate').value||today(),mod=$('#rcMod').dataset.v;
+  if(!amt){toast('Escribe el monto');$('#rcAmt').focus();return}
+  const place=$('#rcPlace').value.trim()||(RC.kind==='i'?'Dinero recibido':'Recibo');
+  const outM=date.slice(0,7)!==mk;let msg;
+  if(RC.kind==='i'){
+    const x={id:uid('i'),k:'i',amt,place,date,via:'recibo',ts:Date.now()};S.i.push(x);put(x);
+    msg=`Sumaste ${fmt(amt)} a tu dinero disponible`;
+  }else{
+    const w=overText([{mod,amt}],date.slice(0,7));
+    if(w){track('limit_warning_shown',{flow:'receipt',module:mod});const go=await ask(w);track('limit_warning_choice',{flow:'receipt',choice:go?'continue':'cancel'});if(!go||RC.cur!==my)return}
+    learn(place,mod);
+    const g={id:uid('g'),k:'g',amt,place,mod,date,via:'recibo',ts:Date.now()};S.g.push(g);put(g);
+    const nr=nearText([{mod}],date.slice(0,7));msg=`Guardado en ${MM[mod].n}${nr?'. Ojo: '+nr:''}`;
+  }
+  track('receipt_saved',{kind:RC.kind==='i'?'income':'expense',module:RC.kind==='i'?'':mod,module_changed:RC.kind==='g'&&mod!==my.mod0,read_ok:my.ok});
+  closeRc();render();toast(msg+(outM?' ('+new Date(date+'T12:00').toLocaleDateString('es-CO',{month:'long'})+')':''));
+  setTimeout(rcNext,250)};
+$('#rcCamB').onclick=()=>$('#rcCam').click();$('#rcUpB').onclick=()=>$('#rcUp').click();
+$('#rcCam').onchange=e=>{const f=e.target.files;if(f&&f.length)rcAdd(f,'camera');e.target.value=''};
+$('#rcUp').onchange=e=>{const f=e.target.files;if(f&&f.length)rcAdd(f,'upload');e.target.value=''};
+$('#rcPill').onclick=()=>{location.hash='recibos'};
+function renderRc(){
+  const L=monthItems().filter(e=>e.via==='recibo');
+  $('#rcList').innerHTML=L.length?'<div class="list">'+L.map(rowH).join('')+'</div>':'<div class="empty">Aún no anotaste gastos con foto este mes.</div>';
 }
-function flushPend(){if(!pend.length)return;const L=pend;pend=[];ls.set(PK,[]);ingest(L)}
-function demoSms(){
-  const d=new Date(),f=k=>{const x=new Date(d);x.setDate(Math.max(1,d.getDate()-k));return p2(x.getDate())+'/'+p2(x.getMonth()+1)+'/'+x.getFullYear()};
-  return [
-  `Tu banco: Compraste $45.900,00 en RAPPI COLOMBIA el ${f(4)} 20:15 con tu tarjeta *4821.`,
-  `Tu banco: Compra aprobada por $18.400 en UBER RIDES ${f(3)} 07:42 T.Cred *4821.`,
-  `Tu banco: Pagaste $12.500 en PAPELERIA EL CAMPUS el ${f(3)} con tu tarjeta debito *1190.`,
-  `Recibiste una transferencia por $300.000 de MAMA el ${f(2)}.`,
-  `Tu banco: Compra por $95.000 en DONOVAN BOGOTA ${f(1)} 23:58 T.Cred *4821.`,
-  `Tu banco: Compra por $16.900 en APPLE.COM/BILL ${f(0)} T.Cred *4821.`].map((body,i)=>({body,ts:Date.now()-i}));
-}
-$('#demoB').onclick=()=>{const n=ingest(demoSms(),{loud:1});if(n)location.hash='resumen'};
-
-/* Atajo de iPhone: abre Pinup con #cobro=<texto del SMS> */
-function fromUrl(){
-  let t=null;const h=location.hash;
-  if(h.startsWith('#cobro='))t=h.slice(7);
-  else{try{const q=new URLSearchParams(location.search).get('cobro');if(q)t=encodeURIComponent(q)}catch(e){}}
-  if(t==null)return false;track('sms_shortcut_opened');
-  let body=t;try{body=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){}
-  try{history.replaceState(null,'',location.pathname+'#resumen')}catch(e){}
-  ingest([{body,ts:Date.now()}]);
-  return true;
-}
-
-/* ---------- Android (app nativa) ---------- */
-const NAT=window.Android||null;
-function natOk(){try{return !!NAT.hasSmsPermission()}catch(e){return false}}
-function renderBank(){
-  const ok=NAT&&natOk(),on=bankOn();
-  $('#bkNat').hidden=!NAT;$('#bkWeb').hidden=!!NAT;
-  if(NAT){$('#bkSt').textContent=ok?'Conectado: cada SMS de tu banco se guarda solo, incluso con la app cerrada.':'Falta un paso: dale permiso a Pinup para leer los SMS de tu banco.';
-    $('#natPerm').hidden=ok;$('#natSyncB').hidden=!ok}
-  let url='la dirección de Pinup + #cobro=';try{if(window.top===window&&/^https?:$/.test(location.protocol))url=location.origin+location.pathname+'#cobro='}catch(e){}
-  $('#iosUrl').textContent=url;
-  $('#bankPill').classList.toggle('on',!!(ok||on));
-  $('#bankTxt').textContent=ok?'Banco conectado: tus cobros llegan solos':on?'Recibiendo los SMS de tu banco':'Conecta tu banco para que los cobros lleguen solos';
-  $('#bankGo').textContent=ok||on?'':'Ver cómo';
-}
-$('#bankPill').onclick=()=>goBank('bank');
-function natBudget(){
-  if(!NAT||!NAT.setBudget)return;
-  const c=calc(thisMk()),mods={};
-  for(const m of M)mods[m.id]={n:m.n,lim:Math.round(c.r[m.id].lim),used:Math.round(c.r[m.id].used)};
-  const kw=Object.entries(S.map).concat(KWL.map(([w,m])=>[w,m]));
-  try{NAT.setBudget(JSON.stringify({month:thisMk(),free:Math.round(c.free),mods,kw}))}catch(e){}
-}
-function natSync(loud){
-  if(!NAT||locked||!natOk())return;
-  const d=new Date(),ms=new Date(d.getFullYear(),d.getMonth(),1).getTime();
-  const since=S.sync?Math.min(ms,S.sync-2*864e5):ms;let L=[];
-  try{L=JSON.parse(NAT.readInbox(since))}catch(e){}
-  ingest(L.map(m=>({body:m.body,ts:m.ts})),{loud});S.sync=Date.now();saveMap();
-}
-$('#natPerm').onclick=()=>{try{NAT.requestSmsPermission()}catch(e){}};
-$('#natSyncB').onclick=()=>natSync(true);
-window.onNativePerm=()=>{renderBank();renderSteps();natSync()};
-window.onNativeSms=json=>{let L=[];try{L=typeof json==='string'?JSON.parse(json):json}catch(e){return}ingest(L)};
+$('#rcList').onclick=listClick;
 
 /* ---------- cuenta, contraseña y PIN ---------- */
 const enc=new TextEncoder();
@@ -1165,11 +1255,11 @@ function loginView(msg){view('gLogin');$('#lSub').textContent=msg||'Escribe tu u
 function unlock(){
   locked=false;changing=false;$('#gate').hidden=true;document.body.classList.remove('locked');
   if(location.hash!=='#resumen')location.hash='resumen';
-  route();render();flushPend();natSync();
+  route();render();
   if(location.hash==='#mapa')renderMap();if(location.hash==='#bolsillo')renderWallet();
 }
 function closeGate(){changing=false;$('#gate').hidden=true;document.body.classList.remove('locked');syncScreen()}
-function lock(){if(!S.acct)return;locked=true;closeAdd();showPin('unlock')}
+function lock(){if(!S.acct)return;locked=true;closeAdd();closeRc(1);showPin('unlock')}
 const chkPin=async v=>!!S.acct&&await hsh(v,S.acct.pn)===S.acct.pp;
 async function pinKey(d){
   if(busy)return;
@@ -1235,12 +1325,12 @@ document.addEventListener('keydown',e=>{
 /* ---------- nav ---------- */
 $('#mPrev').onclick=()=>{const d=new Date(mk+'-15T12:00');d.setMonth(d.getMonth()-1);mk=d.getFullYear()+'-'+p2(d.getMonth()+1);render()};
 $('#mNext').onclick=()=>{const d=new Date(mk+'-15T12:00');d.setMonth(d.getMonth()+1);mk=d.getFullYear()+'-'+p2(d.getMonth()+1);render()};
-const VIEWS=['resumen','movimientos','fijos','mapa','bolsillo','ajustes'];
-function route(){fromUrl();
-  const h=location.hash.slice(1),v=VIEWS.includes(h)?h:h==='sms'?'ajustes':'resumen';
+const VIEWS=['resumen','movimientos','recibos','fijos','mapa','bolsillo','ajustes'];
+function route(){
+  const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'resumen';
   for(const id of VIEWS)$('#'+id).classList.toggle('on',id===v);
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
-  $('#fab').hidden=v==='ajustes'||v==='mapa'||v==='bolsillo';
+  $('#fab').hidden=v==='ajustes'||v==='mapa'||v==='bolsillo'||v==='recibos';
   if(!locked){if(v==='mapa')renderMap();if(v==='bolsillo')renderWallet()}syncScreen()}
 addEventListener('hashchange',route);
 /* ---------- universidad, mapa de la zona y bolsillo ---------- */
@@ -1520,7 +1610,6 @@ $('#cUp').onclick=()=>{if(!akc)return;track('login_started',{action:'signup'});c
 $('#logout').onclick=async()=>{track('logout');try{await flushQ()}catch(e){}locked=true;signOutAll()};
 
 render();route();CLOUD?cloudInit():start();
-if(NAT&&NAT.ready)try{NAT.ready()}catch(e){}
 }
 </script>
 </body>
