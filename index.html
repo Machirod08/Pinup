@@ -129,6 +129,13 @@ button.x{background:transparent;color:var(--mut);padding:0;width:44px;font-size:
 .rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .rhead a{color:var(--acc);font-weight:600}
 .fab{position:fixed;right:clamp(16px,4vw,40px);bottom:24px;z-index:8;background:var(--acc);color:#fff;border-radius:99px;padding:14px 22px;font-size:17px;box-shadow:0 8px 24px rgba(6,34,46,.3);display:flex;align-items:center;gap:8px}
+.lnk{background:none;border:0;padding:0 0 0 6px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:0}
+.swatches,.icpick{display:flex;flex-wrap:wrap;gap:8px}
+.swatches .sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+.swatches .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.icpick button{width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:var(--bg);color:var(--c);border:2px solid var(--line);display:grid;place-items:center}
+.icpick button svg{width:22px;height:22px}
+.icpick button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
 .ov{position:fixed;inset:0;background:rgba(6,34,46,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
 .ov.on{display:flex}
 .sheet{background:var(--card);border-radius:22px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto;display:grid;gap:14px}
@@ -432,8 +439,9 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     <div class="card f">
       <h2>Tu mesada y cómo repartirla</h2>
       <div><label for="mes">¿Cuánto es tu mesada del mes?</label><input id="mes" inputmode="numeric" placeholder="1.200.000"></div>
-      <p class="note">Ahora escribe cuánto dinero le das a cada módulo. Ese monto es su límite del mes. Lo que no asignes queda libre para ahorrar o para otras cosas.</p>
+      <p class="note">Ahora escribe cuánto dinero le das a cada módulo. Ese monto es su límite del mes. Lo que no asignes queda libre para ahorrar o para otras cosas. Los módulos son tuyos: toca «Editar» para cambiarles el nombre o quitarlos, o agrega los que necesites.</p>
       <div id="pcts" class="f"></div>
+      <button type="button" class="ghost" id="addMod">+ Agregar un módulo</button>
       <div class="bar" id="pBar" style="height:22px;border-radius:8px" role="img"></div>
       <p><span class="sum" id="pSum">$0</span> <span class="note">asignados</span><br><span id="pNote"></span></p>
       <button class="acc" id="saveCfg">Guardar reparto</button>
@@ -512,6 +520,21 @@ textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--
     <div id="rcModW"><label>¿A qué sección pertenece?</label><div class="mods-pick" id="rcMod"></div></div>
     <p class="note" id="rcHint"></p>
     <div class="btns"><button class="acc" type="submit" id="rcSave">Guardar gasto</button><button class="ghost" type="button" id="rcDrop">Descartar</button></div>
+  </form>
+</div>
+
+<div class="ov" id="mdOv" role="dialog" aria-modal="true" aria-labelledby="mdT">
+  <form class="sheet" id="mdForm">
+    <h2 id="mdT">Nuevo módulo</h2>
+    <div id="mdFields" style="display:grid;gap:14px">
+    <div><label for="mdName">Nombre</label><input id="mdName" maxlength="20" placeholder="Mascotas" autocomplete="off"></div>
+    <div><label for="mdTip">Qué incluye (opcional)</label><input id="mdTip" maxlength="40" placeholder="Veterinario, comida, juguetes" autocomplete="off"></div>
+    <div><label>Color</label><div class="swatches" id="mdCol"></div></div>
+    <div><label>Ícono</label><div class="icpick" id="mdIc"></div></div>
+    </div>
+    <div id="mdMoveW" hidden><label for="mdMove" id="mdMoveT"></label><select id="mdMove"></select></div>
+    <p class="note" id="mdNote" role="status"></p>
+    <div class="btns"><button class="acc" type="submit" id="mdSave">Guardar</button><button class="ghost" type="button" id="mdCancel">Cancelar</button><button class="ghost" type="button" id="mdDel" hidden>Quitar módulo</button></div>
   </form>
 </div>
 
@@ -687,16 +710,55 @@ const IC={
  comida:'<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21V3c-2 1-3.5 4-3.5 8H17"/>',
  fiesta:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
  personal:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ m_star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+ m_heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+ m_home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+ m_gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 9v11M3 6h18v3H3zM12 6c-1-3-5-3-5-1s3 1 5 1zM12 6c1-3 5-3 5-1s-3 1-5 1z"/>',
+ m_pet:'<circle cx="7" cy="10" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="16" cy="7.5" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M8 18c0-3 2-5 4-5s5 2 4 5c-.5 2-2 2-4 1.5S8 20 8 18z"/>',
+ m_health:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
+ m_phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+ m_game:'<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10v5M5.5 12.5h5M15.5 11.5h.01M18 14h.01"/>',
+ m_shirt:'<path d="M8 4L3 7l2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>',
+ m_plane:'<path d="M3 13L21 5l-6 16-3-7z"/>',
+ m_bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ m_coffee:'<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
  ing:'<path d="M12 4v12M6 10l6 6 6-6M5 20h14"/>',
  all:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'};
-const svg=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
-const M=[
- {id:'estudios',n:'Estudios',c:'#0284c7',t:'Papelería, libros, fotocopias'},
- {id:'transporte',n:'Transporte',c:'#0d9488',t:'Uber, TransMilenio, taxis'},
- {id:'comida',n:'Comida',c:'#e07800',t:'Rappi, almuerzos, mercado'},
- {id:'fiesta',n:'Fiesta',c:'#9333ea',t:'Discotecas, bares, conciertos'},
- {id:'personal',n:'Personal',c:'#d61f69',t:'Apple, suscripciones, ropa'}];
-const MM=Object.fromEntries(M.map(m=>[m.id,m]));
+const svgRaw=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
+const svg=k=>svgRaw((MMo[k]&&MMo[k].ic)||k);
+const DEFM=[
+ {id:'estudios',n:'Estudios',c:'#0284c7',t:'Papelería, libros, fotocopias',ic:'estudios'},
+ {id:'transporte',n:'Transporte',c:'#0d9488',t:'Uber, TransMilenio, taxis',ic:'transporte'},
+ {id:'comida',n:'Comida',c:'#e07800',t:'Rappi, almuerzos, mercado',ic:'comida'},
+ {id:'fiesta',n:'Fiesta',c:'#9333ea',t:'Discotecas, bares, conciertos',ic:'fiesta'},
+ {id:'personal',n:'Personal',c:'#d61f69',t:'Apple, suscripciones, ropa',ic:'personal'}];
+/* Los módulos son del usuario: arrancan con estos cinco y se guardan dentro de su configuración (cfg.mods). */
+let M=DEFM.map(m=>({...m})),MMo=Object.fromEntries(M.map(m=>[m.id,m]));
+const GHOST={id:'otro',n:'Otro',c:'#64748b',t:'',ic:''};
+const MM=new Proxy({},{get:(_,k)=>MMo[k]||GHOST});
+const dm=p=>MMo[p]?p:M[0].id;
+const cleanTxt=s=>String(s==null?'':s).replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim();
+function cleanMods(l){
+  if(!Array.isArray(l)||!l.length)return DEFM.map(m=>({...m}));
+  const seen=new Set(),o=[];
+  for(const m of l){
+    if(!m||typeof m.id!=='string'||!/^[a-z0-9]{1,24}$/.test(m.id)||seen.has(m.id))continue;seen.add(m.id);
+    const n=cleanTxt(m.n).slice(0,20);if(!n)continue;
+    o.push({id:m.id,n,t:cleanTxt(m.t).slice(0,40),c:/^#[0-9a-f]{6}$/i.test(m.c)?m.c:'#475569',ic:IC[m.ic]&&m.ic!=='ing'&&m.ic!=='all'?m.ic:''});
+    if(o.length>=12)break}
+  return o.length?o:DEFM.map(m=>({...m}));
+}
+let PEND_MODS=null,MSIG='';
+/* Pone en pantalla los módulos de la cuenta abierta. Devuelve true si cambiaron. */
+function syncMods(){
+  const l=cleanMods(S.cfg?S.cfg.mods:PEND_MODS),sig=JSON.stringify(l);
+  if(sig===MSIG)return false;
+  MSIG=sig;M=l;MMo=Object.fromEntries(M.map(m=>[m.id,m]));
+  $('#pcts').innerHTML='';
+  for(const el of ['#aMod','#fxMod','#rcMod'])repick($(el));
+  try{if(filt!=='all'&&filt!=='ing'&&!MMo[filt])filt='all'}catch(e){}
+  return true;
+}
 const KW={
 estudios:['papeleria','libreria','fotocopia','fotocop','copias','impresion','universidad','uniandes','javeriana','externado','panamericana','lerner','udemy','coursera','platzi','matricula','libro','cuaderno','academ','miscelanea','utiles'],
 transporte:['uber rides','uber trip','uber','didi','cabify','indriver','in driver','transmilenio','tullave','tu llave','sitp','taxi','peaje','gasolina','terpel','texaco','primax','biomax','esso','parqueadero','picap','metro','tembici','bolt'],
@@ -844,9 +906,9 @@ function calc(m){
 }
 function guess(place){
   const n=norm(place).trim();
-  for(const k in S.map)if(n.includes(k))return S.map[k];
-  for(const [w,m] of KWL)if(hit(n,w))return m;
-  return 'estudios';
+  for(const k in S.map)if(n.includes(k)&&MMo[S.map[k]])return S.map[k];
+  for(const [w,m] of KWL)if(MMo[m]&&hit(n,w))return m;
+  return dm('estudios');
 }
 function learn(place,mod){const k=norm(place).trim().split(/\s+/).slice(0,2).join(' ');if(k.length>=3&&guess(place)!==mod){S.map[k]=mod;saveMap()}}
 
@@ -877,8 +939,10 @@ $('#toastB').onclick=()=>{if(!lastDel)return;const it=lastDel;lastDel=null;(it.k
   if(it.fid){const f=S.f.find(x=>x.id===it.fid);if(f){f.paid=[...(f.paid||[]),it.date.slice(0,7)];put(f)}}put(it);render();toast('Movimiento recuperado')};
 
 /* ---------- module pickers ---------- */
+const pickH=val=>M.map(m=>`<button type="button" style="--c:${m.c}" data-m="${m.id}" aria-pressed="${m.id===val}">${svg(m.id)}${m.n}</button>`).join('');
+function repick(el){const v=MMo[el.dataset.v]?el.dataset.v:M[0].id;el.innerHTML=pickH(v);el.dataset.v=v}
 function picker(el,val,cb){
-  el.innerHTML=M.map(m=>`<button type="button" style="--c:${m.c}" data-m="${m.id}" aria-pressed="${m.id===val}">${svg(m.id)}${m.n}</button>`).join('');
+  val=dm(val);el.innerHTML=pickH(val);
   el.dataset.v=val;
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.dataset.v=b.dataset.m;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb&&cb(b.dataset.m)};
 }
@@ -889,6 +953,7 @@ function rowH(e){const inc=e.k==='i',m=inc?{n:'Ingreso',c:'var(--in)'}:MM[e.mod]
   return `<div class="it" style="--c:${m.c}"><span class="ic sm">${svg(inc?'ing':e.mod)}</span><button class="ed" data-edit="${esc(e.id)}" aria-label="Editar ${esc(e.place)}"><div class="t">${esc(e.place)}</div><div class="s">${esc(e.date.slice(8)+'/'+e.date.slice(5,7))} · ${m.n} · ${VIA[e.via]||''}</div></button><span class="a${inc?' in':''}">${inc?'+':''}${fmt(e.amt)}</span><button class="x" data-del="${esc(e.id)}" aria-label="Borrar ${esc(e.place)}">×</button></div>`}
 const monthItems=()=>S.g.concat(S.i).filter(e=>e.date.startsWith(mk)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
 function render(){
+  syncMods();
   const d=new Date(mk+'-15T12:00');
   $('#mLbl').textContent=d.toLocaleDateString('es-CO',{month:'long',year:'numeric'});
   const c=calc(mk);
@@ -972,7 +1037,7 @@ $('#fxList').onclick=e=>{
 function renderCfg(){
   const c=cfg();
   if(document.activeElement!==$('#mes'))$('#mes').value=S.cfg?c.mesada.toLocaleString('es-CO'):'';
-  if(!$('#pcts').children.length)$('#pcts').innerHTML=M.map(m=>`<div class="pctrow" style="--c:${m.c}"><span class="ic sm">${svg(m.id)}</span><label class="nm" for="n_${m.id}">${m.n}<small>${m.t}</small></label><input id="n_${m.id}" inputmode="numeric" placeholder="0"><span class="note" id="s_${m.id}"></span></div>`).join('');
+  if(!$('#pcts').children.length)$('#pcts').innerHTML=M.map(m=>`<div class="pctrow" style="--c:${m.c}"><span class="ic sm">${svg(m.id)}</span><label class="nm" for="n_${m.id}">${m.n}<small>${m.t}</small></label><input id="n_${m.id}" inputmode="numeric" placeholder="0"><span class="note"><span id="s_${m.id}"></span> <button type="button" class="lnk" data-edm="${m.id}" aria-label="Editar módulo ${m.n}">Editar</button></span></div>`).join('');
   for(const m of M)if(document.activeElement!==$('#n_'+m.id))$('#n_'+m.id).value=S.cfg?(c.amt[m.id]||0).toLocaleString('es-CO'):'';
   renderUni();
   $('#uName').textContent=cloud?cloudName()+(cloud.user.email?' · '+cloud.user.email:''):S.acct?S.acct.user:'';
@@ -993,7 +1058,71 @@ $('#saveCfg').onclick=()=>{
   const mes=parseMoney($('#mes').value);let s=0;const amt={};for(const m of M){amt[m.id]=parseMoney($('#n_'+m.id).value);s+=amt[m.id]}
   if(!mes){track('mesada_error',{reason:'no_mesada'});toast('Escribe cuánto es tu mesada');$('#mes').focus();return}
   if(s>mes){track('mesada_error',{reason:'over_mesada'});toast('Los montos suman más que tu mesada');return}
-  track('mesada_saved',{first:!S.cfg});S.cfg={id:'cfg',k:'cfg',mesada:mes,amt};saveCfg();render();toast('Reparto guardado');location.hash='resumen'};
+  track('mesada_saved',{first:!S.cfg});S.cfg={id:'cfg',k:'cfg',mesada:mes,amt,mods:M.map(m=>({...m}))};PEND_MODS=null;saveCfg();render();toast('Reparto guardado');location.hash='resumen'};
+
+/* ---------- módulos editables: agregar, cambiar y quitar ---------- */
+const MCOL=['#0284c7','#0d9488','#16a34a','#ca8a04','#e07800','#dc2626','#d61f69','#9333ea','#4f46e5','#475569'];
+const MICS=['estudios','transporte','comida','fiesta','personal','m_star','m_heart','m_home','m_gift','m_pet','m_health','m_phone','m_game','m_shirt','m_plane','m_bag','m_coffee'];
+let MD=null;
+const mdUse=id=>({g:S.g.filter(e=>e.mod===id).length,f:S.f.filter(e=>e.mod===id).length});
+const mdTyped=()=>{const o={};for(const m of M){const i=$('#n_'+m.id);if(i)o[m.id]=i.value}return o};
+function mdPaint(){
+  $('#mdCol').innerHTML=MCOL.map(c=>`<button type="button" class="sw" style="--c:${c}" data-c="${c}" aria-pressed="${c===MD.c}" aria-label="Color ${c}"></button>`).join('');
+  $('#mdIc').innerHTML=MICS.map(k=>`<button type="button" style="--c:${MD.c}" data-i="${k}" aria-pressed="${k===MD.ic}" aria-label="Ícono ${k.replace('m_','')}">${svgRaw(k)}</button>`).join('');
+}
+function mdOpen(id){
+  const cur=id?MMo[id]:null;if(id&&!cur)return;
+  MD={id:id||null,c:cur?cur.c:MCOL[M.length%MCOL.length],ic:cur?(cur.ic||cur.id):MICS[5+M.length%12],del:false};
+  $('#mdT').textContent=cur?'Editar módulo':'Nuevo módulo';
+  $('#mdName').value=cur?cur.n:'';$('#mdTip').value=cur?cur.t:'';
+  $('#mdFields').hidden=false;$('#mdSave').hidden=false;$('#mdDel').hidden=!cur;$('#mdDel').textContent='Quitar módulo';$('#mdMoveW').hidden=true;$('#mdNote').textContent='';
+  mdPaint();$('#mdOv').classList.add('on');setTimeout(()=>$('#mdName').focus(),30);
+  track(cur?'module_edit_opened':'module_add_opened');
+}
+function closeMd(){$('#mdOv').classList.remove('on');MD=null}
+/* Guarda la lista nueva en la cuenta (o en pantalla, si aún no guardó su mesada) y vuelve a pintar sin perder lo que escribió. */
+function mdCommit(l,typed,gone){
+  l=cleanMods(l);
+  if(S.cfg){S.cfg.mods=l;S.cfg.amt=S.cfg.amt||{};if(gone)delete S.cfg.amt[gone];saveCfg()}else PEND_MODS=l;
+  render();
+  for(const m of M){const i=$('#n_'+m.id);if(i&&typed&&typed[m.id]!==undefined&&document.activeElement!==i)i.value=typed[m.id]}
+  sumUpd();
+}
+$('#mdCol').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&MD){MD.c=b.dataset.c;mdPaint()}};
+$('#mdIc').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&MD){MD.ic=b.dataset.i;mdPaint()}};
+$('#addMod').onclick=()=>{if(M.length>=12){toast('Puedes tener hasta 12 módulos');return}mdOpen(null)};
+$('#pcts').addEventListener('click',e=>{const b=e.target.closest('[data-edm]');if(b)mdOpen(b.dataset.edm)});
+$('#mdCancel').onclick=closeMd;
+$('#mdOv').onclick=e=>{if(e.target.id==='mdOv')closeMd()};
+$('#mdForm').onsubmit=e=>{
+  e.preventDefault();if(!MD)return;
+  const n=cleanTxt($('#mdName').value).slice(0,20),t=cleanTxt($('#mdTip').value).slice(0,40);
+  if(!n){toast('Escribe el nombre del módulo');$('#mdName').focus();return}
+  if(M.some(m=>m.id!==MD.id&&norm(m.n)===norm(n))){toast('Ya tienes un módulo con ese nombre');return}
+  const typed=mdTyped(),isNew=!MD.id;let l;
+  if(isNew){l=M.concat({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n,t,c:MD.c,ic:MD.ic});track('module_added',{total:l.length})}
+  else{const id=MD.id;l=M.map(m=>m.id===id?{...m,n,t,c:MD.c,ic:MD.ic}:m);track('module_edited')}
+  closeMd();mdCommit(l,typed);toast(isNew?'Módulo agregado. Ponle su monto en la lista.':'Módulo actualizado');
+};
+const mdPl=(n,a,b)=>n+' '+(n===1?a:b);
+$('#mdDel').onclick=()=>{
+  if(!MD||!MD.id)return;
+  if(M.length<=1){toast('Debe quedar al menos un módulo');return}
+  const id=MD.id,u=mdUse(id),tot=u.g+u.f;
+  if(!MD.del){
+    MD.del=true;$('#mdFields').hidden=true;$('#mdSave').hidden=true;$('#mdDel').textContent=tot?'Sí, pasar y quitar':'Sí, quitar';
+    if(tot){
+      $('#mdMove').innerHTML=M.filter(m=>m.id!==id).map(m=>`<option value="${m.id}">${m.n}</option>`).join('');
+      $('#mdMoveT').textContent='Tiene '+[u.g?mdPl(u.g,'movimiento','movimientos'):'',u.f?mdPl(u.f,'gasto fijo','gastos fijos'):''].filter(Boolean).join(' y ')+'. ¿A qué módulo los pasamos?';
+      $('#mdMoveW').hidden=false}
+    $('#mdNote').textContent='Su monto asignado vuelve a tu ahorro. Toca otra vez para confirmar.';return}
+  const to=tot?$('#mdMove').value:null,typed=mdTyped();delete typed[id];
+  if(to){for(const e of S.g)if(e.mod===id){e.mod=to;put(e)}for(const f of S.f)if(f.mod===id){f.mod=to;put(f)}}
+  let ch=false;for(const k in S.map)if(S.map[k]===id){if(to)S.map[k]=to;else delete S.map[k];ch=true}if(ch)saveMap();
+  track('module_removed',{moved:!!to});
+  closeMd();mdCommit(M.filter(m=>m.id!==id),typed,id);toast('Módulo quitado');
+};
+
 
 $('#wipe').onclick=async()=>{
   if(!await ask('Esto borra tu cuenta, tu PIN, tu mesada, todos tus movimientos y gastos fijos. No se puede deshacer.',{t:'Borrar todo',yes:'Sí, borrar todo'}))return;
@@ -1016,7 +1145,7 @@ function openAdd(g){
   $('#addT').textContent=g?(k==='i'?'Editar ingreso':'Editar gasto'):'Agregar';
   $('#aDate').value=g?g.date:mk===thisMk()?today():mk+'-01';
   if(g){$('#aAmt').value=g.amt.toLocaleString('es-CO');$('#aPlace').value=g.place;$('#aMod').dataset.touched=1;if(VIAS.includes(g.via))$('#aVia').value=g.via}
-  picker($('#aMod'),g&&g.mod?g.mod:'comida',()=>{$('#aMod').dataset.touched=1;hint()});
+  picker($('#aMod'),g&&g.mod?g.mod:dm('comida'),()=>{$('#aMod').dataset.touched=1;hint()});
   setKind(k);$('#aViaW').hidden=k==='i'||(!!g&&!VIAS.includes(g.via));
   $('#addOv').classList.add('on');setTimeout(()=>$('#aAmt').focus(),30)}
 function closeAdd(){$('#addOv').classList.remove('on')}
@@ -1155,8 +1284,8 @@ async function rcNext(){
   if(RC.cur)return;
   if(!RC.q.length){RC.n=0;RC.tot=0;return}
   const f=RC.q.shift();RC.n++;
-  const my=RC.cur={url:'',touched:0,pl:0,am:0,dt:0,mod0:'estudios',ok:false};
-  $('#rcForm').reset();$('#rcDate').value=today();rcMod('estudios');rcKindSet('g');
+  const my=RC.cur={url:'',touched:0,pl:0,am:0,dt:0,mod0:dm('estudios'),ok:false};
+  $('#rcForm').reset();$('#rcDate').value=today();rcMod(dm('estudios'));rcKindSet('g');
   $('#rcCount').textContent=RC.tot>1?`Foto ${RC.n} de ${RC.tot}`:'';
   rcMsg('Abriendo la foto…');$('#rcOv').classList.add('on');
   try{

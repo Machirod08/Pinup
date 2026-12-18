@@ -4,7 +4,7 @@ App para estudiantes universitarios que organiza la mesada del mes.
 
 - Inicio de sesión con Google o con correo y contraseña (WorkOS AuthKit), y un PIN de 4 números para entrar rápido.
 - Los datos de cada usuario se guardan en Supabase: se ven igual en cualquier dispositivo.
-- Cinco módulos con un monto cada uno: Estudios, Transporte, Comida, Fiesta y Personal. Lo no asignado queda como ahorro.
+- Módulos de gasto con un monto cada uno. Arrancan con cinco (Estudios, Transporte, Comida, Fiesta y Personal), pero el usuario los puede renombrar, cambiarles color e ícono, quitarlos (sus gastos pasan a otro módulo) o agregar los suyos, hasta 12. Se guardan dentro de su configuración (`cfg.mods`). Lo no asignado queda como ahorro.
 - Pestaña Recibos: con la cámara del celular o subiendo una captura, Pinup lee el monto, el lugar y la fecha (el texto se lee dentro del dispositivo con Tesseract; la imagen no se guarda ni se envía). Después de cada foto se elige a qué sección pertenece y el gasto se suma al instante.
 - También se pueden ingresar a mano los gastos y la mesada; los gastos fijos apartan su dinero.
 - Avisa antes de pasarte del límite de un módulo.
